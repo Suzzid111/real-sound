@@ -180,7 +180,7 @@ export default async function handler(req, res) {
           if (sh) await sendNotice(sh.email, sh.contact || sh.name, body.status === 'approved' ? `Your event is live: ${ev.title}` : `About your event: ${ev.title}`,
             body.status === 'approved'
               ? `Hi ${sh.contact || sh.name},\n\nYour event "${ev.title}" is now live on the REAL Holistic Network community calendar:\nhttps://realholisticnetwork.com/?page=events\n\nThank you for sharing it with our community!\n\nSue Downing\nFounder, REAL Holistic Network`
-              : `Hi ${sh.contact || sh.name},\n\nYour event "${ev.title}" wasn't added to the calendar this time.${ev.declineReason ? '\n\nNote: ' + ev.declineReason : ''}\n\nYou can see it in your Shop Partner page: https://realholisticnetwork.com/shop-partner\n\nSue Downing\nFounder, REAL Holistic Network`);
+              : `Hi ${sh.contact || sh.name},\n\nYour event "${ev.title}" wasn't added to the calendar this time.${ev.declineReason ? '\n\nNote: ' + ev.declineReason : ''}\n\nYou can see it in your Community Partner page: https://realholisticnetwork.com/partner\n\nSue Downing\nFounder, REAL Holistic Network`);
         }
         break;
       }
@@ -268,7 +268,7 @@ export default async function handler(req, res) {
           await saveShops(S.filter(y => y !== x));
           const E = await loadEvents();
           await saveEvents(E.filter(e => e.shopId !== x.id || e.status === 'approved'));
-          await logNote(`🗑 Removed Shop Partner account: ${x.name}`);
+          await logNote(`🗑 Removed Community Partner account: ${x.name}`);
           break;
         }
         if (!['approved', 'declined'].includes(body.status)) return res.json({ ok: false, error: 'Bad status' });
@@ -277,10 +277,10 @@ export default async function handler(req, res) {
         x.status = body.status;
         x.reviewedAt = new Date().toISOString();
         await saveShops(S);
-        await logNote(`${body.status === 'approved' ? '✅ Approved' : '✗ Declined'} Shop Partner: ${x.name}`);
+        await logNote(`${body.status === 'approved' ? '✅ Approved' : '✗ Declined'} Community Partner: ${x.name}`);
         if (body.status === 'approved' && was !== 'approved') {
-          await sendNotice(x.email, x.contact || x.name, 'Your Shop Partner account is approved!',
-            `Hi ${x.contact || x.name},\n\nGood news: your REAL Holistic Network Shop Partner account for ${x.name} is approved!\n\nLog in any time to share your events with our community (we review each one before it goes on the calendar):\nhttps://realholisticnetwork.com/shop-partner\n\nIf anything about your shop's listing ever changes, use "Ask for a change" in your Shop Partner page and we'll update it.\n\nWith gratitude,\nSue Downing\nFounder, REAL Holistic Network`);
+          await sendNotice(x.email, x.contact || x.name, 'Your Community Partner account is approved!',
+            `Hi ${x.contact || x.name},\n\nGood news: your REAL Holistic Network Community Partner account for ${x.name} is approved!\n\nLog in any time to share your events with our community (we review each one before it goes on the calendar):\nhttps://realholisticnetwork.com/partner\n\nIf anything about your listing ever changes, use "Ask for a change" in your Community Partner page and we'll update it.\n\nWith gratitude,\nSue Downing\nFounder, REAL Holistic Network`);
         }
         break;
       }

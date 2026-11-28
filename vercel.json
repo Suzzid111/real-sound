@@ -17,6 +17,14 @@
       "destination": "/index.html"
     },
     {
+      "source": "/partner",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/community-partner",
+      "destination": "/index.html"
+    },
+    {
       "source": "/sue",
       "destination": "/api/seo?t=founder"
     },
