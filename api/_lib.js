@@ -77,9 +77,9 @@ export function findByEmail(P, email) {
 // What anyone visiting the site may see about a healer.
 export function publicHealer(p) {
   return {
-    id: p.id, name: p.name, location: p.location, zip: p.zip, avatar: p.avatar, bio: p.bio,
+    id: p.id, name: p.name, location: p.location, zip: p.zip, avatar: p.avatar, bio: displayText(p.bio),
     instruments: p.instruments || [], venueTypes: p.venueTypes || [], modalities: normalizeServices(p.modalities),
-    rate: p.rate, sessionTypes: (p.sessionTypes || []).map(tierView), calendlyUrl: p.calendlyUrl || '',
+    rate: p.rate, sessionTypes: (p.sessionTypes || []).map(tierView).map(t => Object.assign(t, { name: displayText(t.name), details: displayText(t.details) })), calendlyUrl: p.calendlyUrl || '',
     available: !!p.available,
     // questions the healer asks new clients when they book (never the video link)
     intakeQuestions: Array.isArray(p.intakeQuestions) ? p.intakeQuestions : [],
@@ -376,6 +376,14 @@ const ADDED_SERVICES = ['Pilates Instructor', 'Tai Chi & Qigong', 'Health & Well
 const ADDED_SERVICES_KEY = 'services_added_2026_11_27';
 const RENAMED_SERVICES = { 'art therapy': 'Creative Art Healing' };
 const renamedService = m => RENAMED_SERVICES[String(m || '').trim().toLowerCase()] || m;
+// The same rename inside text a healer typed (bio, session descriptions). Only what
+// visitors SEE changes; the healer's saved text is left exactly as they wrote it.
+export function displayText(t) {
+  if (!t) return t;
+  return String(t)
+    .replace(/\bart[\s-]*therapists?\b/gi, m => /s$/i.test(m) ? 'Creative Art Healing practitioners' : 'Creative Art Healing practitioner')
+    .replace(/\bart[\s-]*therap(?:y|ies)\b/gi, 'Creative Art Healing');
+}
 export async function loadServices() {
   const list = await getJSON('services', null);
   SERVICES = Array.isArray(list) && list.length ? list : DEFAULT_SERVICES.slice();
