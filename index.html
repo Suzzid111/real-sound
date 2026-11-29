@@ -25,7 +25,7 @@ nav{background:#fff;border-bottom:1px solid rgba(107,70,153,.12);padding:0 20px;
 nav.open .menu-toggle span:nth-child(1){transform:translateY(8px) rotate(45deg)}
 nav.open .menu-toggle span:nth-child(2){opacity:0}
 nav.open .menu-toggle span:nth-child(3){transform:translateY(-8px) rotate(-45deg)}
-.nav-links{display:none;position:absolute;top:100%;left:0;right:0;background:#fff;flex-direction:column;padding:10px 20px 24px;border-bottom:1px solid rgba(107,70,153,.12);box-shadow:0 12px 24px rgba(42,31,61,.10);max-height:calc(100vh - 64px);overflow-y:auto}
+.nav-links{display:none;position:absolute;top:100%;left:0;right:0;background:#fff;flex-direction:column;padding:10px 20px 24px;border-bottom:1px solid rgba(107,70,153,.12);box-shadow:0 12px 24px rgba(42,31,61,.10);max-height:calc(100vh - 108px);overflow-y:auto}
 nav.open .nav-links{display:flex}
 .nav-btn{background:transparent;border:none;border-bottom:1px solid rgba(107,70,153,.10);color:#2A1F3D;padding:16px 4px;cursor:pointer;font-family:Georgia,serif;font-size:18px;text-align:left;width:100%}
 .nav-btn.active{color:#6B4699;font-weight:bold}
@@ -37,12 +37,19 @@ nav.nav-over{background:transparent;border-bottom-color:transparent}
 nav.nav-over .logo{color:#fff}
 nav.nav-over .logo-sub{color:#E8C77A}
 nav.nav-over .menu-toggle span{background:#fff}
-nav{transition:background .25s,border-color .25s}
+
 .hero{margin-top:-64px}
+.logo-main{font-size:34px;font-weight:normal;letter-spacing:.22em;line-height:1}
+.logo-mid{font-size:14px;font-weight:normal;letter-spacing:.2em;margin-top:6px}
+nav .logo-sub{font-size:10px;margin-top:5px;letter-spacing:.24em}
+nav{min-height:0;height:108px;padding-top:18px;padding-bottom:0}
+.hero{margin-top:-108px}
+nav.nav-over .logo-sub{color:#E8C77A}
+nav.nav-over .logo-main{color:#fff}
 .wrap{max-width:980px;margin:0 auto;padding:28px 20px}
 
 /* HERO */
-.hero{position:relative;text-align:center;padding:104px 0 64px;background:#3A2752 url('/hero-spa.jpg') center/cover no-repeat}
+.hero{position:relative;text-align:center;padding:140px 0 64px;background:#3A2752 url('/hero-spa.jpg') center/cover no-repeat}
 .hero::before{content:'';position:absolute;inset:0;background:rgba(30,18,45,.58)}
 .hero .wrap{position:relative;padding-top:0}
 .hero-kicker{font-size:13px;letter-spacing:.24em;color:#E8C77A;margin-bottom:18px}
@@ -171,7 +178,8 @@ input[type=date],input[type=time]{min-width:0;max-width:100%;box-sizing:border-b
 
 <nav id="topnav" class="nav-over">
   <div onclick="showPage('home')" style="cursor:pointer">
-    <div class="logo">REAL HOLISTIC NETWORK</div>
+    <div class="logo logo-main">REAL</div>
+    <div class="logo logo-mid">HOLISTIC NETWORK</div>
     <div class="logo-sub">FIND · BOOK · HEAL</div>
   </div>
   <button class="menu-toggle" aria-label="Menu" aria-expanded="false" onclick="toggleMenu()"><span></span><span></span><span></span></button>
