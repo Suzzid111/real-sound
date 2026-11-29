@@ -283,7 +283,7 @@ input[type=date],input[type=time]{min-width:0;max-width:100%;box-sizing:border-b
 <div id="page-gifts" class="page">
 <div class="wrap" style="max-width:560px">
   <h2 style="font-weight:normal;font-size:24px;margin-bottom:6px;color:#2A1F3D">Give the Gift of Healing</h2>
-  <p class="text-soft" style="margin-bottom:18px;font-size:14px;line-height:1.7">A REAL Holistic Network gift certificate works with any practitioner, for any session. Send it by email, or print it and give it in person. Anything not used stays on the code for next time.</p>
+  <p class="text-soft" style="margin-bottom:18px;font-size:14px;line-height:1.7">A REAL Holistic Network gift certificate works with any practitioner, for any session. Send it by email, or print it and give it in person. Any amount you don't use stays on the code for next time, and you can check the balance on this page anytime.</p>
   <div id="gifts-body"></div>
 </div>
 </div>
@@ -772,7 +772,7 @@ function renderHome(){
   var SHOW_HEALERS_AT=50, SHOW_BOOKINGS_AT=100;
   var hs=P.length>=SHOW_HEALERS_AT?'<div class="stat"><div class="stat-num">'+P.length+'</div><div class="stat-label">Practitioners</div></div>':'<div class="stat"><div class="stat-num">'+ico('pin',28)+'</div><div class="stat-label">Practitioners nationwide</div></div>';
   var bs=B.length>=SHOW_BOOKINGS_AT?'<div class="stat"><div class="stat-num">'+B.length+'</div><div class="stat-label">Sessions booked</div></div>':'<div class="stat"><div class="stat-num">'+ico('lock',28)+'</div><div class="stat-label">Secure payments by Stripe</div></div>';
-  document.getElementById("home-stats").innerHTML=hs+bs+'<div class="stat"><div class="stat-num">15%</div><div class="stat-label">Platform fee only</div></div>';
+  document.getElementById("home-stats").innerHTML=hs+bs+'<div class="stat"><div class="stat-num">'+MODS.length+'</div><div class="stat-label">Healing services</div></div>';
   var avail=P.filter(function(p){return p.available;}).sort(function(a,b){return (b.rank||0)-(a.rank||0)||fairTie(a)-fairTie(b);}).slice(0,3);
   document.getElementById("featured").innerHTML=avail.map(function(p){return healerCard(p,true);}).join("");
 }
