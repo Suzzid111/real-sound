@@ -33,10 +33,16 @@ nav.open .nav-links{display:flex}
 .nav-foot .nav-btn{border:none;width:auto;padding:10px 4px}
 .nav-foot #nav-join{background:#C9922A;color:#fff;border-radius:999px;padding:12px 24px;font-weight:bold;font-size:16px}
 .nav-foot #nav-admin{font-size:14px;color:#A990C9;margin-left:auto}
+nav.nav-over{background:transparent;border-bottom-color:transparent}
+nav.nav-over .logo{color:#fff}
+nav.nav-over .logo-sub{color:#E8C77A}
+nav.nav-over .menu-toggle span{background:#fff}
+nav{transition:background .25s,border-color .25s}
+.hero{margin-top:-64px}
 .wrap{max-width:980px;margin:0 auto;padding:28px 20px}
 
 /* HERO */
-.hero{position:relative;text-align:center;padding:40px 0 64px;background:#3A2752 url('/hero-spa.jpg') center/cover no-repeat}
+.hero{position:relative;text-align:center;padding:104px 0 64px;background:#3A2752 url('/hero-spa.jpg') center/cover no-repeat}
 .hero::before{content:'';position:absolute;inset:0;background:rgba(30,18,45,.58)}
 .hero .wrap{position:relative;padding-top:0}
 .hero-kicker{font-size:13px;letter-spacing:.24em;color:#E8C77A;margin-bottom:18px}
@@ -163,7 +169,7 @@ input[type=date],input[type=time]{min-width:0;max-width:100%;box-sizing:border-b
 
 <div class="toast" id="toast"></div>
 
-<nav id="topnav">
+<nav id="topnav" class="nav-over">
   <div onclick="showPage('home')" style="cursor:pointer">
     <div class="logo">REAL HOLISTIC NETWORK</div>
     <div class="logo-sub">FIND · BOOK · HEAL</div>
@@ -657,7 +663,9 @@ function removeJoinTier(i){jTiers.splice(i,1);renderJoinTiers();}
 
 function toast(msg,bg){var t=document.getElementById("toast");t.textContent=msg;t.style.background=bg||"#6B4699";t.style.color="#fff";t.style.display="block";setTimeout(function(){t.style.display="none";},3200);}
 
-function toggleMenu(force){var n=document.getElementById("topnav");if(!n)return;var o=typeof force==="boolean"?force:!n.classList.contains("open");n.classList.toggle("open",o);n.querySelector(".menu-toggle").setAttribute("aria-expanded",o?"true":"false");}
+function navOver(){var n=document.getElementById("topnav");if(!n)return;var h=document.getElementById("page-home");var on=h&&h.classList.contains("active")&&window.scrollY<20&&!n.classList.contains("open");n.classList.toggle("nav-over",!!on);}
+window.addEventListener("scroll",navOver,{passive:true});
+function toggleMenu(force){var n=document.getElementById("topnav");if(!n)return;var o=typeof force==="boolean"?force:!n.classList.contains("open");n.classList.toggle("open",o);n.querySelector(".menu-toggle").setAttribute("aria-expanded",o?"true":"false");navOver();}
 function showPage(p){
   toggleMenu(false);
   document.querySelectorAll(".page").forEach(function(el){el.classList.remove("active");});
@@ -667,6 +675,7 @@ function showPage(p){
   var nb=document.getElementById("nav-"+p);
   if(!nb&&p!=="workplace"&&p!=="booking"&&p!=="shoppartner")nb=document.getElementById("nav-login");
   if(nb)nb.classList.add("active");
+  navOver();
   if(p==="home")renderHome();
   if(p==="find")renderFind();
   if(p==="learn")renderLearn();
