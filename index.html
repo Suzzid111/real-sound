@@ -325,6 +325,7 @@ input[type=date],input[type=time]{min-width:0;max-width:100%;box-sizing:border-b
       <p style="max-width:420px;margin:0 auto 12px;line-height:1.7;font-size:14px;color:#4A3A63">Keep 85% of your bookings, or 90% for 12 months on eligible new clients you bring through your own link (minus Stripe's processing fee).</p>
       <div style="max-width:420px;margin:22px auto 6px;font-size:12px;letter-spacing:.14em;color:#C9922A;font-weight:bold">THE FAIR-PLAY PROMISE</div>
       <p style="max-width:420px;margin:0 auto 12px;line-height:1.7;font-size:14px;color:#4A3A63">Clients who find you through RHN book through RHN for 24 months. Clients you bring yourself are always yours.</p>
+      <div id="join-sue" style="max-width:420px;margin:22px auto 4px;display:flex;align-items:center;gap:14px;text-align:left;background:#fff;border:1px solid #E8E0F4;border-radius:14px;padding:14px 16px"><div id="join-sue-photo"></div><div style="font-size:14px;line-height:1.6;color:#4A3A63"><strong style="color:#2A1F3D">Hi, I'm Sue</strong>, a Reiki practitioner from Rhode Island. I built REAL Holistic Network to help healers like us get found and booked. <a href="/sue" style="color:#6B4B9A;white-space:nowrap">Meet Sue →</a></div></div>
       <div style="display:inline-block;background:#F3E6C8;border:1px solid #C9922A;border-radius:12px;padding:10px 16px;margin:14px auto 14px;font-size:14px;color:#2A1F3D;line-height:1.5">✨ <strong>Founding 50:</strong> the first 50 practitioners pay <strong>no monthly subscription fee for a full year</strong><div style="font-size:12px;color:#4A3A63;margin-top:4px">The booking commission and Stripe's processing fee still apply.</div></div>
       <p style="max-width:420px;margin:0 auto 24px;line-height:1.7;font-size:14px;font-style:italic;color:#4A3A63">We're building more than a directory. We're building a community that helps holistic practitioners grow sustainable practices and make a living doing the work they love. 💜</p>
       <button class="btn btn-purple" onclick="showJoin(1)" style="padding:13px 32px;font-size:15px">Create My Profile →</button>
@@ -567,7 +568,7 @@ async function api(path,body,token){
   }catch(e){return {ok:false,error:"Couldn't reach the server. Check your connection and try again."};}
 }
 async function refreshPublic(){
-  try{var r=await fetch("/api/public",{cache:"no-store"});var j=await r.json();if(j&&j.practitioners){if(j.stripePk)STRIPE_KEY=j.stripePk;if(Array.isArray(j.services)&&j.services.length){MODS=j.services;renderHomeServices();}window.REQUIRE_CONNECT=!!j.requireConnect;P=j.practitioners;B=j.bookings;renderHomeServices();window.CONTENT=j.content||window.CONTENT;window.EVENTS=j.events||window.EVENTS;var ep=document.getElementById("page-events");if(ep&&ep.classList.contains("active")&&!(document.getElementById("rsvp-overlay")&&document.getElementById("rsvp-overlay").style.display!=="none"))renderEvents();var lp=document.getElementById("page-learn");if(lp&&lp.classList.contains("active")&&!(document.getElementById("buy-overlay")&&document.getElementById("buy-overlay").style.display!=="none"))renderLearn();}}catch(e){}
+  try{var r=await fetch("/api/public",{cache:"no-store"});var j=await r.json();if(j&&j.practitioners){if(j.stripePk)STRIPE_KEY=j.stripePk;if(Array.isArray(j.services)&&j.services.length){MODS=j.services;renderHomeServices();}window.REQUIRE_CONNECT=!!j.requireConnect;P=j.practitioners;B=j.bookings;renderJoinSue();renderHomeServices();window.CONTENT=j.content||window.CONTENT;window.EVENTS=j.events||window.EVENTS;var ep=document.getElementById("page-events");if(ep&&ep.classList.contains("active")&&!(document.getElementById("rsvp-overlay")&&document.getElementById("rsvp-overlay").style.display!=="none"))renderEvents();var lp=document.getElementById("page-learn");if(lp&&lp.classList.contains("active")&&!(document.getElementById("buy-overlay")&&document.getElementById("buy-overlay").style.display!=="none"))renderLearn();}}catch(e){}
   return B;
 }
 
@@ -918,7 +919,14 @@ async function confirmBooking(){
   }
 }
 
+// "Hi, I'm Sue" box on the Join page uses Sue's own healer profile photo.
+function renderJoinSue(){
+  var el=document.getElementById("join-sue-photo");if(!el)return;
+  var me=(P||[]).filter(function(x){return /suzz?ann?a\s+downing|sue\s+downing/i.test(String(x.name||""));})[0];
+  el.innerHTML=avatarHtml(me||{avatar:"💜"},64);
+}
 function renderJoinPills(){
+  renderJoinSue();
   if(!document.getElementById("j-mods"))return;
   renderJoinTiers();
   document.getElementById("j-mods").innerHTML=MODS.map(function(m){return '<button class="pill'+(jMods.indexOf(m)>-1?" pill-teal":"")+'" onclick="toggle(jMods,\''+m+'\',\'j-mods\',renderJoinPills)">'+m+'</button>';}).join("");
