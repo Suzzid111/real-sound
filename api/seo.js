@@ -139,7 +139,7 @@ async function founderPage() {
   const h = me ? publicHealer(me) : null;
   const slug = me ? healerSlug(me) : '';
   const url = BASE + '/sue';
-  const body = `${h && h.photo ? `<img class="photo" src="${esc(h.photo)}" alt="Sue Downing">` : ''}
+  const body = `<img class="photo" src="/sue-photo.jpg" alt="Sue Downing">
 <h1>Sue Downing</h1>
 <div class="soft">Founder of REAL Holistic Network · Reiki practitioner · Cranston, Rhode Island</div>
 <p>Hi, I'm Sue (Suzzanna Downing). I'm a mom of five, a Reiki Level 2 practitioner, and the founder of REAL Holistic Network.</p>
@@ -300,7 +300,7 @@ export async function pageFingerprints(req) {
   const S = await loadShops(req);
   const fp = x => crypto.createHash('sha1').update(JSON.stringify(x)).digest('hex').slice(0, 16);
   const out = [];
-  out.push({ url: BASE + '/sue', fp: fp(['sue-v1', SUE_LINKS]) });
+  out.push({ url: BASE + '/sue', fp: fp(['sue-v2', SUE_LINKS]) });
   out.push({ url: BASE + '/healers', fp: fp(P.map(([s, h]) => [s, h.name, h.location, h.modalities])) });
   for (const [slug, h] of P) out.push({ url: BASE + '/healer/' + slug, fp: fp([h.name, h.location, h.zip, h.bio, h.modalities, h.sessionTypes, h.photo]) });
   const SV = await servicesData();

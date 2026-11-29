@@ -919,11 +919,10 @@ async function confirmBooking(){
   }
 }
 
-// "Hi, I'm Sue" box on the Join page uses Sue's own healer profile photo.
+// "Hi, I'm Sue" box on the Join page (photo: /sue-photo.jpg in the repo).
 function renderJoinSue(){
   var el=document.getElementById("join-sue-photo");if(!el)return;
-  var me=(P||[]).filter(function(x){return /suzz?ann?a\s+downing|sue\s+downing/i.test(String(x.name||""));})[0];
-  el.innerHTML=avatarHtml(me||{avatar:"💜"},64);
+  el.innerHTML=avatarHtml({photo:"/sue-photo.jpg",name:"Sue Downing"},64);
 }
 function renderJoinPills(){
   renderJoinSue();
