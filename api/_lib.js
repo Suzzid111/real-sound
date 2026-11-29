@@ -488,3 +488,33 @@ export function healerStripeReminderEmail(p, n) {
     text: `Hi ${firstName(p)},\n\nJust a gentle reminder: your Stripe setup still isn't finished, so clients can't book you online yet. If anything about it felt confusing or worrying, just reply or email us at bookings.realsound@gmail.com and we'll help.\n\nWhen you're ready: log in at https://realholisticnetwork.com (tap "Healer Login") and tap "Connect my bank with Stripe."\n\n${STRIPE_SAFE}${SIGNOFF}`
   };
 }
+
+// ---------- Email open / click tracking (welcome + Stripe reminder emails) ----------
+// Each tracked email gets its own code. A tiny invisible picture tells us when it
+// was opened, and its links go through /api/t first so we know when one was tapped.
+// Note: iPhone Mail can load pictures by itself, so "opened" can show up even when
+// nobody read it. Clicks are the number to trust. Records live in rs:mt:<code>.
+export const EMAIL_KINDS = { welcome: 'Welcome email', stripe1: 'Stripe reminder 1', stripe2: 'Stripe reminder 2' };
+export async function trackedNotice(p, kind, subject, text) {
+  const t = newToken().slice(0, 24);
+  const base = 'https://realholisticnetwork.com';
+  const html = textToHtml(text)
+    .replace(/href="(https?:\/\/[^"]+)"/g, (m, url) => `href="${base}/api/t?c=${t}&u=${encodeURIComponent(url.replace(/&amp;/g, '&'))}"`)
+    + `<img src="${base}/api/t?o=${t}" width="1" height="1" alt="" style="display:block;width:1px;height:1px;border:0">`;
+  const ok = await sendNotice(p.email, p.name, subject, text, html);
+  if (ok) {
+    try {
+      await redis(['SET', 'rs:mt:' + t, JSON.stringify({ t, healerId: p.id, name: p.name, email: p.email, kind, subject, sentAt: new Date().toISOString(), opens: 0, clicks: 0 })]);
+      await redis(['LPUSH', 'rs:mtlist', t]);
+      await redis(['LTRIM', 'rs:mtlist', 0, 999]);
+    } catch (e) {}
+  }
+  return ok;
+}
+export async function loadEmailTracking(limit = 200) {
+  const ids = await redis(['LRANGE', 'rs:mtlist', 0, limit - 1]);
+  if (!ids || !ids.length) return [];
+  const raw = await redis(['MGET', ...ids.map(t => 'rs:mt:' + t)]);
+  return raw.map(r => (r ? JSON.parse(r) : null)).filter(Boolean)
+    .map(x => Object.assign(x, { kindLabel: EMAIL_KINDS[x.kind] || x.kind }));
+}

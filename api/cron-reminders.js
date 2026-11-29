@@ -1,6 +1,6 @@
 // api/cron-reminders.js — runs once a day (see "crons" in vercel.json).
 // Emails the client and the healer the day before each confirmed session.
-import { loadBookings, saveBookings, loadHealers, saveHealers, payAccount, healerWelcomeEmail, healerStripeReminderEmail, NEW_HEALER_EMAILS_SINCE, sendNotice, sessionWhen, logNote, todayET, releaseSlot, newToken } from './_lib.js';
+import { loadBookings, saveBookings, loadHealers, saveHealers, payAccount, healerWelcomeEmail, healerStripeReminderEmail, NEW_HEALER_EMAILS_SINCE, sendNotice, sessionWhen, logNote, todayET, releaseSlot, newToken, trackedNotice } from './_lib.js';
 import { stripe } from './_bookings.js';
 import { releaseBookingGifts, giftBackLine } from './_gifts.js';
 import { ensureKeys, manageLink, clientWhen, sessionEnd, SITE } from './_manage.js';
@@ -79,12 +79,12 @@ export default async function handler(req, res) {
         const isNew = !!h.joinedAt && h.joinedAt.slice(0, 10) >= NEW_HEALER_EMAILS_SINCE;
         const days = h.joinedAt ? (Date.now() - Date.parse(h.joinedAt)) / 86400000 : 999;
         const since1 = h.stripeNudge1 ? (Date.now() - Date.parse(h.stripeNudge1)) / 86400000 : 0;
-        let mail = null, mark = null;
-        if (isNew && !h.welcomeSent) { mail = healerWelcomeEmail(h); mark = 'welcomeSent'; }
-        else if (!payAccount(h) && days >= 3 && !h.stripeNudge1) { mail = healerStripeReminderEmail(h, 1); mark = 'stripeNudge1'; }
-        else if (!payAccount(h) && h.stripeNudge1 && since1 >= 4 && !h.stripeNudge2) { mail = healerStripeReminderEmail(h, 2); mark = 'stripeNudge2'; }
+        let mail = null, mark = null, kind = null;
+        if (isNew && !h.welcomeSent) { mail = healerWelcomeEmail(h); mark = 'welcomeSent'; kind = 'welcome'; }
+        else if (!payAccount(h) && days >= 3 && !h.stripeNudge1) { mail = healerStripeReminderEmail(h, 1); mark = 'stripeNudge1'; kind = 'stripe1'; }
+        else if (!payAccount(h) && h.stripeNudge1 && since1 >= 4 && !h.stripeNudge2) { mail = healerStripeReminderEmail(h, 2); mark = 'stripeNudge2'; kind = 'stripe2'; }
         if (!mail) continue;
-        if (await sendNotice(h.email, h.name, mail.subject, mail.text)) { h[mark] = new Date().toISOString(); changed = true; healerMails++; }
+        if (await trackedNotice(h, kind, mail.subject, mail.text)) { h[mark] = new Date().toISOString(); changed = true; healerMails++; }
       }
       if (changed) { await saveHealers(H); await logNote(`💌 Sent ${healerMails} welcome/Stripe reminder email${healerMails > 1 ? 's' : ''} to new healers`); }
     } catch (e) { await logNote('New-healer emails failed: ' + e.message).catch(() => {}); }

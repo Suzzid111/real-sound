@@ -8,7 +8,7 @@ import { setBookingStatus } from './_bookings.js';
 import { loadGift, saveGift, loadGiftIndex, payHealerGifts, normGiftCode } from './_gifts.js';
 import { redis, loadShops, saveShops, sendNotice } from './_lib.js';
 import { KNOWN_SHOP_EMAILS } from './_shopEmails.js';
-import { loadContent, loadEvents, saveEvents, cleanEvent, cleanPhoto, savePhoto, loadReviews, saveReviews, stripeMode, cleanServices, loadServices, cleanServiceName } from './_lib.js';
+import { loadContent, loadEvents, saveEvents, cleanEvent, cleanPhoto, savePhoto, loadReviews, saveReviews, stripeMode, cleanServices, loadServices, cleanServiceName, loadEmailTracking } from './_lib.js';
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ ok: false, error: 'Method not allowed' });
@@ -306,7 +306,7 @@ export default async function handler(req, res) {
       gifts = raw.map(r => (r ? JSON.parse(r) : null)).filter(Boolean)
         .map(g => ({ code: g.code, amount: g.amount, balance: g.balance, active: g.active !== false, mode: g.mode, buyerName: g.buyerName, buyerEmail: g.buyerEmail, recipientName: g.recipientName, recipientEmail: g.recipientEmail, delivery: g.delivery, createdAt: g.createdAt }));
     }
-    return res.json({ ok: true, role: s.role, gifts, practitioners: P.map(selfHealer), bookings: B, notes, teamActive, content, orders, events: E, reviews: R, subscribers: SUBS.map(x => ({ email: x.email, name: x.name, source: x.source, createdAt: x.createdAt, unsub: x.token })), workplaceRequests: W, requireConnect, stripeMode: stripeMode(), services: await loadServices(), shops: SH.map(shopAdminView) });
+    return res.json({ ok: true, role: s.role, gifts, practitioners: P.map(selfHealer), bookings: B, notes, teamActive, content, orders, events: E, reviews: R, subscribers: SUBS.map(x => ({ email: x.email, name: x.name, source: x.source, createdAt: x.createdAt, unsub: x.token })), workplaceRequests: W, requireConnect, stripeMode: stripeMode(), services: await loadServices(), shops: SH.map(shopAdminView), emailTracking: await loadEmailTracking().catch(() => []) });
   } catch (err) {
     return res.status(500).json({ ok: false, error: 'Server error. Please try again.' });
   }

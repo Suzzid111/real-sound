@@ -448,6 +448,8 @@ input[type=date],input[type=time]{min-width:0;max-width:100%;box-sizing:border-b
     <div id="admin-owner-controls" style="display:none;margin-bottom:20px"></div>
     <div class="section-title">🔔 RECENT ACTIVITY</div>
     <div id="admin-notes" style="margin-bottom:24px"></div>
+    <div class="section-title">📬 EMAILS TO HEALERS <span class="text-soft" style="font-size:11px;letter-spacing:0;text-transform:none">(welcome + Stripe reminders)</span></div>
+    <div id="admin-email-tracking" style="margin-bottom:24px"></div>
     <div class="dash-grid" id="admin-stats"></div>
     <div class="section-title">ALL BOOKINGS</div>
     <div id="admin-bookings"></div>
@@ -1357,6 +1359,17 @@ async function toggleRequireConnect(){
   if(!j.ok){toast(j.error||"Couldn't save","#C4727A");return;}
   ADMIN_DATA=j;renderAdmin();toast("Saved ✓","#4A9B8E");
 }
+function renderAdminEmailTracking(){
+  var el=document.getElementById("admin-email-tracking");if(!el)return;
+  var T=(ADMIN_DATA&&ADMIN_DATA.emailTracking)||[];
+  if(!T.length){el.innerHTML='<div class="text-soft" style="font-size:13px">No tracked emails yet. From now on, every welcome and Stripe reminder email will show up here with whether it was opened and clicked.</div>';return;}
+  var opened=T.filter(function(x){return x.openedAt;}).length,clicked=T.filter(function(x){return x.clickedAt;}).length;
+  var d=function(iso){return new Date(iso).toLocaleDateString(undefined,{month:"short",day:"numeric"});};
+  var yes=function(iso,c){return iso?'<span style="color:#4A9B8E;font-weight:bold">✓ '+d(iso)+(c>1?' ('+c+'×)':'')+'</span>':'<span class="text-soft">—</span>';};
+  el.innerHTML='<div style="margin-bottom:10px;font-size:13px"><span style="background:#F0EAF8;color:#6B4699;padding:3px 10px;border-radius:8px;margin-right:6px">Sent: '+T.length+'</span><span style="background:#FBF3DC;color:#8A6A1F;padding:3px 10px;border-radius:8px;margin-right:6px">Opened: '+opened+'</span><span style="background:#E3F2EF;color:#2F6F65;padding:3px 10px;border-radius:8px">Clicked: '+clicked+'</span></div>'
+    +'<div class="text-soft" style="font-size:11px;margin-bottom:10px">Tip: iPhone Mail sometimes marks emails "opened" on its own. <strong>Clicked</strong> is the one you can trust.</div>'
+    +T.slice(0,60).map(function(x){return '<div class="booking-card" style="padding:10px 14px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><div style="flex:1;min-width:160px"><div style="font-weight:bold;color:#2A1F3D;font-size:13px">'+escHtml(x.name||"")+'</div><div class="text-soft" style="font-size:11px">'+escHtml(x.kindLabel||x.kind||"")+' · sent '+d(x.sentAt)+'</div></div><div style="font-size:12px;display:flex;gap:14px"><span>Opened: '+yes(x.openedAt,x.opens)+'</span><span>Clicked: '+yes(x.clickedAt,x.clicks)+'</span></div></div>';}).join("");
+}
 function renderAdmin(){
   if(!ADMIN_DATA)return;
   var P=ADMIN_DATA.practitioners,B=ADMIN_DATA.bookings,ADMIN_NOTES=ADMIN_DATA.notes||[],TEAM_ADMIN_ACTIVE=ADMIN_DATA.teamActive;
@@ -1371,6 +1384,7 @@ function renderAdmin(){
   var conf=B.filter(function(b){return b.status==="confirmed";});
   var rev=B.filter(isPaidBooking).reduce(function(s,b){return s+b.platformFee;},0);
   document.getElementById("admin-notes").innerHTML=ADMIN_NOTES.length?ADMIN_NOTES.slice(0,8).map(function(n){return '<div class="booking-card" style="padding:10px 14px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><span style="font-size:13px">'+n.msg+'</span><span class="text-soft" style="font-size:11px">'+new Date(n.ts).toLocaleString()+'</span></div>';}).join(""):'<div class="text-soft" style="font-size:13px">No recent activity logged yet.</div>';
+  renderAdminEmailTracking();
   document.getElementById("admin-stats").innerHTML='<div class="stat"><div class="stat-num">'+B.length+'</div><div class="stat-label">TOTAL BOOKINGS</div></div><div class="stat"><div class="stat-num" style="color:#6B4699">'+B.filter(function(b){return b.status==="pending";}).length+'</div><div class="stat-label">PENDING</div></div><div class="stat"><div class="stat-num" style="color:#4A9B8E">'+conf.length+'</div><div class="stat-label">CONFIRMED</div></div><div class="stat"><div class="stat-num" style="color:#4A9B8E">$'+rev+'</div><div class="stat-label">YOUR REVENUE</div></div>';
   // Signup source breakdown
   var sources={};P.forEach(function(p){var s=p.source||'direct';sources[s]=(sources[s]||0)+1;});
