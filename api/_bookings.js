@@ -43,7 +43,7 @@ export async function setBookingStatus(id, status, onlyHealerId, who) {
     await sendNotice(b.email, b.venueName, `Your session with ${b.practitionerName} is confirmed`, m.text, m.html);
   } else {
     await sendNotice(b.email, b.venueName, `About your booking request with ${b.practitionerName}`,
-      `Thank you for your booking request. Unfortunately ${b.practitionerName} isn't able to take this session on ${clientWhen(b)}.\n\nYour card was NOT charged. The temporary hold has been released.${giftBackLine(b)}\n\nYou're welcome to choose another time or another healer at realholisticnetwork.com.\n\nWith gratitude,\nREAL Holistic Network`);
+      `Thank you for your booking request. Unfortunately ${b.practitionerName} isn't able to take this session on ${clientWhen(b)}.\n\nYour card was NOT charged. The temporary hold has been released.${giftBackLine(b)}\n\nYou're welcome to choose another time or another practitioner at realholisticnetwork.com.\n\nWith gratitude,\nREAL Holistic Network`);
   }
   await logNote(`${status === 'confirmed' ? '✅ Confirmed' : '✗ Declined'}: ${b.venueName} → ${b.practitionerName} (${b.date}) by ${who}`);
   return { ok: true, booking: b };

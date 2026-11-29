@@ -96,12 +96,12 @@ async function complete(req, res, { paymentIntentId }) {
   // The person receiving it
   if (o.delivery === 'email' && o.recipientEmail) {
     await sendNotice(o.recipientEmail, o.recipientName, `${o.buyerName} sent you a REAL Holistic Network gift certificate 💜`,
-      `Hi ${o.recipientName},\n\n${o.buyerName} sent you a gift of healing: ${codes.length > 1 ? codes.length + ' gift certificates' : 'a $' + o.amount + ' gift certificate'} for REAL Holistic Network.${o.message ? '\n\nTheir message: "' + o.message + '"' : ''}\n\nYour code${codes.length > 1 ? 's' : ''}:\n${list}\n\nUse it with any healer, for any session, at realholisticnetwork.com. Just type the code in when you book. Anything you don't use stays on the code for next time.\n\nWith gratitude,\nREAL Holistic Network`,
+      `Hi ${o.recipientName},\n\n${o.buyerName} sent you a gift of healing: ${codes.length > 1 ? codes.length + ' gift certificates' : 'a $' + o.amount + ' gift certificate'} for REAL Holistic Network.${o.message ? '\n\nTheir message: "' + o.message + '"' : ''}\n\nYour code${codes.length > 1 ? 's' : ''}:\n${list}\n\nUse it with any practitioner, for any session, at realholisticnetwork.com. Just type the code in when you book. Anything you don't use stays on the code for next time.\n\nWith gratitude,\nREAL Holistic Network`,
       giftEmailHtml(o, codes, site, true));
   }
   // The buyer's receipt
   await sendNotice(o.buyerEmail, o.buyerName, `Your REAL Holistic Network gift certificate${codes.length > 1 ? 's' : ''}`,
-    `Thank you, ${o.buyerName}!\n\n${o.delivery === 'email' ? `We've emailed ${o.recipientName} at ${o.recipientEmail}. Here's a copy for you:` : `Here ${codes.length > 1 ? 'are your gift certificates' : 'is your gift certificate'} for ${o.recipientName}. Open the link to print it:`}\n\n${list}\n\nThe code is what matters: it works with any healer, for any session, at realholisticnetwork.com.\n\nWith gratitude,\nREAL Holistic Network`,
+    `Thank you, ${o.buyerName}!\n\n${o.delivery === 'email' ? `We've emailed ${o.recipientName} at ${o.recipientEmail}. Here's a copy for you:` : `Here ${codes.length > 1 ? 'are your gift certificates' : 'is your gift certificate'} for ${o.recipientName}. Open the link to print it:`}\n\n${list}\n\nThe code is what matters: it works with any practitioner, for any session, at realholisticnetwork.com.\n\nWith gratitude,\nREAL Holistic Network`,
     giftEmailHtml(o, codes, site, false));
   await alertOwner(`🎁 Gift certificate sold: ${codes.length} × $${o.amount} ($${codes.length * o.amount})`, [`From: ${o.buyerName} (${o.buyerEmail})`, `For: ${o.recipientName}${o.recipientEmail ? ' (' + o.recipientEmail + ')' : ' (printing it)'}`, `Codes: ${codes.join(', ')}`]);
   return answer(record);
@@ -113,7 +113,7 @@ function giftEmailHtml(o, codes, site, forRecipient) {
     : `<p style="margin:0 0 14px">Thank you, ${esc(o.buyerName)}!</p><p style="margin:0 0 16px">${o.delivery === 'email' ? `We've emailed ${esc(o.recipientName)} at ${esc(o.recipientEmail)}. Here's a copy for you.` : `Here ${codes.length > 1 ? 'are your gift certificates' : 'is your gift certificate'} for ${esc(o.recipientName)}. Tap the button to open it and print it.`}</p>`;
   const msg = o.message ? `<p style="margin:0 0 16px;font-style:italic">"${esc(o.message)}"</p>` : '';
   const cards = codes.map(c => `<div style="border:2px solid #C9922A;border-radius:10px;padding:16px;margin:0 0 12px;background:#2A1342;color:#F6EEDC;text-align:center"><div style="font-size:12px;letter-spacing:3px;color:#E3C77A">GIFT CERTIFICATE · $${o.amount}</div><div style="font-size:22px;font-weight:bold;letter-spacing:3px;color:#E3C77A;margin:8px 0">${c}</div><a href="${site}/api/gift?view=${c}" style="background:#C9922A;color:#ffffff;text-decoration:none;padding:10px 20px;border-radius:8px;font-weight:bold;display:inline-block">Open &amp; print</a></div>`).join('');
-  return `${intro}${msg}${cards}<p style="margin:12px 0 0;font-size:13px;color:#7A6E8A">Use it with any healer, for any session, at <a href="${site}" style="color:#6B4699">realholisticnetwork.com</a>. Just type the code in when you book. Anything not used stays on the code for next time.</p>`;
+  return `${intro}${msg}${cards}<p style="margin:12px 0 0;font-size:13px;color:#7A6E8A">Use it with any practitioner, for any session, at <a href="${site}" style="color:#6B4699">realholisticnetwork.com</a>. Just type the code in when you book. Anything not used stays on the code for next time.</p>`;
 }
 
 async function check(req, res, { code }) {
@@ -175,7 +175,7 @@ h1{font-family:'Cormorant Garamond',Georgia,serif;font-size:clamp(40px,8vw,64px)
 <div class="val"><small>Value</small><b>$${esc(g.amount)}</b></div></div>
 <div class="names"><div><div class="lbl">To</div><div class="name">${esc(g.recipientName)}</div></div><div><div class="lbl">From</div><div class="name">${esc(g.buyerName)}</div></div></div>
 ${g.message ? `<div class="msg">“${esc(g.message)}”</div>` : ''}
-<div class="bottom"><div class="how">Good toward any session with any healer on the network.<br>Book at <a href="https://realholisticnetwork.com">REALholisticnetwork.com</a> and enter your code.${left}</div>
+<div class="bottom"><div class="how">Good toward any session with any practitioner on the network.<br>Book at <a href="https://realholisticnetwork.com">REALholisticnetwork.com</a> and enter your code.${left}</div>
 <div><div class="lbl" style="text-align:right">Gift code</div><div class="code">${esc(g.code)}</div></div></div>
 </div></div></div>
 <div class="actions"><button class="print" onclick="window.print()">Print or save as PDF</button><a class="home" href="/">Find a practitioner</a></div>

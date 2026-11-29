@@ -16,7 +16,7 @@ export default async function handler(req, res) {
     const body = req.body || {};
     if (await tooManyTries('review:' + clientIp(req), 30)) return res.status(429).json({ ok: false, error: 'Too many tries. Please wait a few minutes.' });
     const { B, b } = await findBooking(body.code);
-    if (!b) return res.json({ ok: false, error: 'This review link is not valid. Please ask your healer to send it again.' });
+    if (!b) return res.json({ ok: false, error: 'This review link is not valid. Please ask your practitioner to send it again.' });
     if (b.reviewed) return res.json({ ok: false, error: 'Thank you! A review was already left for this session.' });
     if (b.date && b.date > todayET()) return res.json({ ok: false, error: 'You can leave a review after your session on ' + b.date + '.' });
 

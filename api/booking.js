@@ -13,7 +13,7 @@ export default async function handler(req, res) {
     const b = req.body || {};
     const P = await loadHealers();
     const p = P.find(x => x.id === b.practitionerId);
-    if (!p) return res.json({ ok: false, error: 'Healer not found' });
+    if (!p) return res.json({ ok: false, error: 'Practitioner not found' });
     const tiers = p.sessionTypes && p.sessionTypes.length ? p.sessionTypes : [{ id: 'legacy', name: 'Session', price: p.rate || 0 }];
     const tier = tiers.find(t => t.id === b.tierId) || tiers.find(t => t.name === b.sessionType);
     if (!tier) return res.json({ ok: false, error: 'Session type not found' });
@@ -31,7 +31,7 @@ export default async function handler(req, res) {
     const rate = await bookingPct(p, str(b.email, 200), str(b.refHealer, 60), B);
     const acct = str(b.stripeAccount, 60);
     const mine = connectOf(p);
-    if (acct && !(mine && mine.id === acct)) return res.json({ ok: false, error: 'Payment did not match this healer. Your card was not charged. Please try again.' });
+    if (acct && !(mine && mine.id === acct)) return res.json({ ok: false, error: 'Payment did not match this practitioner. Your card was not charged. Please try again.' });
     const opt = acct ? { stripeAccount: acct } : undefined;
     const piId = str(b.paymentIntentId, 100);
     const cancel = async () => { if (piId) { try { await stripe().paymentIntents.cancel(piId, {}, opt); } catch (e) {} } };

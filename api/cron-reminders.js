@@ -48,7 +48,7 @@ export default async function handler(req, res) {
       if (!end || Date.now() < end + 2 * 3600000 || Date.now() - end > 14 * 86400000) continue;
       if (!b.reviewKey) b.reviewKey = newToken().slice(0, 24);
       await sendNotice(b.email, b.venueName, `How was your session with ${b.practitionerName}?`,
-        `Thank you for booking your ${b.sessionType || 'session'} with ${b.practitionerName} through REAL Holistic Network!\n\nWe'd love to hear how it went. Your review takes about a minute and helps others find the right healer:\n${SITE()}/?review=${b.id}.${b.reviewKey}\n\nWith gratitude,\nREAL Holistic Network`);
+        `Thank you for booking your ${b.sessionType || 'session'} with ${b.practitionerName} through REAL Holistic Network!\n\nWe'd love to hear how it went. Your review takes about a minute and helps others find the right practitioner:\n${SITE()}/?review=${b.id}.${b.reviewKey}\n\nWith gratitude,\nREAL Holistic Network`);
       b.reviewAskSent = new Date().toISOString();
       asked++;
     }

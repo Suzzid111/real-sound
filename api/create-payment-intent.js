@@ -21,14 +21,14 @@ export default async function handler(req, res) {
     const b = req.body || {};
     const P = await loadHealers();
     const p = P.find(x => x.id === b.practitionerId);
-    if (!p) return res.status(400).json({ error: 'Healer not found. Please refresh the page and try again.' });
+    if (!p) return res.status(400).json({ error: 'Practitioner not found. Please refresh the page and try again.' });
     const tiers = p.sessionTypes && p.sessionTypes.length ? p.sessionTypes : [{ id: 'legacy', name: 'Session', price: p.rate || 0 }];
     const tier = tiers.find(t => t.id === b.tierId) || tiers.find(t => t.name === b.sessionType);
     if (!tier || !(tier.price >= 1)) return res.status(400).json({ error: 'Session type not found. Please refresh the page and try again.' });
 
     const acct = payAccount(p);
     if (!acct && (await getJSON('requireConnect', false)))
-      return res.status(400).json({ error: `${p.name} is still finishing their payment setup, so online booking is paused for now. Please check back soon or choose another healer.` });
+      return res.status(400).json({ error: `${p.name} is still finishing their payment setup, so online booking is paused for now. Please check back soon or choose another practitioner.` });
 
     // Gift certificates pay first; the card pays whatever is left.
     let giftTotal = 0;
