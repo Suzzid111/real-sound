@@ -47,7 +47,7 @@ export default async function handler(req, res) {
       if (B.some(x => x.paymentIntentId === piId)) return res.json({ ok: false, error: 'This payment was already used' });
       // Payments made straight to the healer's Stripe account live in THEIR account.
       pi = await stripe().paymentIntents.retrieve(piId, {}, opt);
-      const feeOk = acct ? pi.application_fee_amount === platformFeeCents(cardDollars, rate.pct) : true;
+      const feeOk = acct ? (pi.application_fee_amount || 0) === platformFeeCents(cardDollars, rate.pct) : true;
       if (pi.status !== 'requires_capture' || pi.amount !== Math.round(cardDollars * 100) || !feeOk) {
         await cancel();
         return res.json({ ok: false, error: 'Payment did not match this session. Your card was not charged. Please try again.' });

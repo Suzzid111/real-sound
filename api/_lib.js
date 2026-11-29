@@ -327,16 +327,15 @@ export const platformFeeCents = (dollars, pct = PLATFORM_PCT) => Math.round(Math
 // ---------- "Bring your own clients" (healer referral links) ----------
 // A client who first comes to a healer through that healer's own link
 // (realholisticnetwork.com/h/<name>) and books them is "the healer's client".
-// For 12 months from that client's first booking with the healer, REAL
-// Holistic Network keeps 10% instead of 15% on that client's bookings with
-// that healer. Bookings with any OTHER healer are always the normal 15%.
-// Launch offer: only for healers who join on or before REFERRAL_JOIN_BY.
-export const REFERRAL_PCT = 10;
+// REAL Holistic Network keeps 0% on that client's bookings with that healer,
+// always (Nov 28, 2026 pricing). Clients RHN brings (search, directory, etc.)
+// and bookings with any OTHER healer are the normal 15%.
+export const REFERRAL_PCT = 0;
 export const REFERRAL_MONTHS = 12;
 export const REFERRAL_JOIN_BY = () => process.env.REFERRAL_JOIN_BY || '2027-10-15';
 const refKey = (healerId, email) => 'refclient:' + healerId + ':' + crypto.createHash('sha256').update(String(email || '').trim().toLowerCase()).digest('hex').slice(0, 32);
 export function referralEligible(p) {
-  return !!p && (!p.joinedAt || String(p.joinedAt).slice(0, 10) <= REFERRAL_JOIN_BY());
+  return !!p;
 }
 // Works out RHN's commission for this client + healer. Returns
 // { pct, referral, claim } — claim is the saved record (or a new one to save).
@@ -345,7 +344,7 @@ export async function bookingPct(p, email, refHealerId, bookings) {
   const e = String(email || '').trim().toLowerCase();
   if (!p || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) return plain;
   const saved = await getJSON(refKey(p.id, e), null);
-  if (saved) return saved.until > new Date().toISOString() ? { pct: REFERRAL_PCT, referral: true, claim: saved } : plain;
+  if (saved) return { pct: REFERRAL_PCT, referral: true, claim: saved }; // the healer's own client: never expires
   if (refHealerId !== p.id || !referralEligible(p)) return plain;
   // If this client already booked this healer before WITHOUT the healer's
   // link, REAL Holistic Network found them first, so the normal 15% stays.
@@ -477,7 +476,7 @@ const firstName = p => String(p.name || '').trim().split(/\s+/)[0] || 'there';
 export function healerWelcomeEmail(p) {
   return {
     subject: `Welcome to REAL Holistic Network, ${firstName(p)}! 🌿`,
-    text: `Hi ${firstName(p)},\n\nWelcome to REAL Holistic Network! I'm so happy you're here. As one of our Founding Healers, you pay no monthly subscription fee for a full year.\n\nHere's how to get the most out of your listing:\n\n1. Finish your profile. Add a photo and a bio. Complete profiles show up first in search.\n2. Connect Stripe. This lets clients book and pay you online. You keep 85% of every booking.\n3. Set your availability so clients can pick a time that works for you.\n4. Share your own link. Clients who book through your personal link count as yours, and you keep 90% for 12 months.\n\nYour link: https://realholisticnetwork.com/h/${healerSlug(p)}\nPut it on your website, Linktree, or Instagram or TikTok bio. Your dashboard also has a "Find me on REAL Holistic Network" button for your website.\n\n${STRIPE_SAFE}\n\nLog in anytime at https://realholisticnetwork.com (tap "Healer Login").${SIGNOFF}`
+    text: `Hi ${firstName(p)},\n\nWelcome to REAL Holistic Network! I'm so happy you're here. As one of our Founding Healers, you pay no monthly subscription fee for a full year.\n\nHere's how to get the most out of your listing:\n\n1. Finish your profile. Add a photo and a bio. Complete profiles show up first in search.\n2. Connect Stripe. This lets clients book and pay you online. You keep 100% of bookings from clients you bring yourself and 85% of bookings from clients we bring you.\n3. Set your availability so clients can pick a time that works for you.\n4. Share your own link. Clients who book through your personal link count as yours, and REAL Holistic Network takes 0% commission on them, always.\n\nYour link: https://realholisticnetwork.com/h/${healerSlug(p)}\nPut it on your website, Linktree, or Instagram or TikTok bio. Your dashboard also has a "Find me on REAL Holistic Network" button for your website.\n\n${STRIPE_SAFE}\n\nLog in anytime at https://realholisticnetwork.com (tap "Healer Login").${SIGNOFF}`
   };
 }
 export function healerStripeReminderEmail(p, n) {

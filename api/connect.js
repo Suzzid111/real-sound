@@ -1,5 +1,5 @@
 // api/connect.js — a signed-in healer connects their own Stripe account so
-// clients' payments go straight to them (REAL Holistic Network keeps 15%).
+// clients' payments go straight to them (REAL Holistic Network keeps 15% on clients it brings, 0% on the healer's own clients).
 //   start  → makes their Stripe account (first time) and returns the Stripe sign-up link
 //   status → asks Stripe whether their account is ready and saves the answer
 import { getSession, loadHealers, saveHealers, loadBookings, selfHealer, logNote, siteUrl, stripeMode, connectOf } from './_lib.js';

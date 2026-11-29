@@ -48,10 +48,10 @@ export default async function handler(req, res) {
       description: `${tier.name} with ${p.name} (REAL Holistic Network)`,
       metadata: { practitionerId: p.id, practitioner: p.name, session: tier.name, start: str(b.start, 40), giftPaid: String(giftTotal) }
     };
-    // 15% normally; 10% when the healer brought this client with their own link.
+    // 15% on clients RHN brings; 0% when the healer brought this client with their own link.
     const rate = await bookingPct(p, email, str(b.refHealer, 60));
     params.metadata.platformPct = String(rate.pct);
-    if (acct) params.application_fee_amount = platformFeeCents(cardDollars, rate.pct);
+    if (acct && platformFeeCents(cardDollars, rate.pct) > 0) params.application_fee_amount = platformFeeCents(cardDollars, rate.pct);
     const pi = await stripe().paymentIntents.create(params, acct ? { stripeAccount: acct } : undefined);
     return res.status(200).json({ clientSecret: pi.client_secret, paymentIntentId: pi.id, stripeAccount: acct || '', giftTotal, cardTotal: cardDollars });
   } catch (err) {
