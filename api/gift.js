@@ -178,6 +178,6 @@ ${g.message ? `<div class="msg">“${esc(g.message)}”</div>` : ''}
 <div class="bottom"><div class="how">Good toward any session with any healer on the network.<br>Book at <a href="https://realholisticnetwork.com">REALholisticnetwork.com</a> and enter your code.${left}</div>
 <div><div class="lbl" style="text-align:right">Gift code</div><div class="code">${esc(g.code)}</div></div></div>
 </div></div></div>
-<div class="actions"><button class="print" onclick="window.print()">Print or save as PDF</button><a class="home" href="/">Find a healer</a></div>
+<div class="actions"><button class="print" onclick="window.print()">Print or save as PDF</button><a class="home" href="/">Find a practitioner</a></div>
 </body></html>`);
 }
