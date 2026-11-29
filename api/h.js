@@ -20,7 +20,7 @@ export default async function handler(req, res) {
   const target = '/?book=' + encodeURIComponent(slug) + '&src=share';
   const title = `Book a session with ${p.name} on REAL Holistic Network`;
   const mods = (p.modalities || []).slice(0, 3).join(' · ');
-  const desc = (mods ? mods + ' — ' : '') + (p.location ? p.location + '. ' : '') + 'REAL People. REAL Practitioners. Your REAL connection to holistic wellness.';
+  const desc = (mods ? mods + ' — ' : '') + (p.location ? p.location + '. ' : '') + 'Your REAL connection to holistic wellness.';
   const img = p.photoV ? `${site}/api/photo?id=${encodeURIComponent(p.id)}&v=${p.photoV}` : '';
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
   res.setHeader('Cache-Control', 'public, max-age=300');
