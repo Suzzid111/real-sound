@@ -128,7 +128,7 @@ export function confirmedEmail(b, h, intro, paid) {
 // ---------- cancelling ----------
 // What happens if the client cancels now. Returns { ok, refund, reason }.
 export function cancelOutcome(b, now = Date.now()) {
-  if (!['pending', 'proposed', 'confirmed'].includes(b.status)) return { ok: false, reason: b.status === 'cancelled' ? 'This booking was already cancelled.' : 'This booking is already closed.' };
+  if (!['pending', 'proposed', 'confirmed', 'needs_stripe', 'needs_payment'].includes(b.status)) return { ok: false, reason: b.status === 'cancelled' ? 'This booking was already cancelled.' : 'This booking is already closed.' };
   const s = sessionStart(b);
   if (s != null && s <= now) return { ok: false, reason: 'This session has already started, so it can no longer be cancelled here. Please write to bookings.realsound@gmail.com.' };
   if (b.status !== 'confirmed') return { ok: true, charged: false };
@@ -211,6 +211,7 @@ export function clientView(b, h) {
     canCancel: out.ok, cancelCharged: !!out.charged, cancelRefund: !!out.refund, cancelHours: CANCEL_HOURS,
     googleCal: confirmed ? googleCalLink(b, h, false) : '', icsUrl: confirmed && b.icsKey ? icsLink(b) : '',
     reviewUrl: confirmed && b.reviewKey && !b.reviewed && (sessionEnd(b) || Infinity) < Date.now() ? `${SITE()}/?review=${b.id}.${b.reviewKey}` : '',
-    manageCode: b.manageKey ? `${b.id}.${b.manageKey}` : ''
+    manageCode: b.manageKey ? `${b.id}.${b.manageKey}` : '',
+    payNow: b.status === 'needs_payment', payAcct: b.status === 'needs_payment' && b.stripeAccount ? b.stripeAccount : ''
   };
 }

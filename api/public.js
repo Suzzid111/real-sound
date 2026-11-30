@@ -3,12 +3,18 @@
 import { loadHealers, loadBookings, publicHealer, publicBooking, getJSON, loadServices } from './_lib.js';
 import { loadContent, loadEvents, publicEvent, todayET, loadReviews, reviewStats, searchRank } from './_lib.js';
 import { sessionEnd } from './_manage.js';
+import { processWaiting } from './_waiting.js';
 
 export default async function handler(req, res) {
   if (req.method !== 'GET') return res.status(405).json({ error: 'Method not allowed' });
   try {
     await loadServices();
     const [P, B, C, E, R, requireConnect] = await Promise.all([loadHealers(), loadBookings(), loadContent(), loadEvents(), loadReviews(), getJSON('requireConnect', false)]);
+    // Close requests that waited too long on a practitioner's Stripe setup (the daily check does this too).
+    const now0 = Date.now();
+    if (B.some(b => (b.status === 'needs_stripe' && now0 >= Date.parse(b.waitUntil || 0)) || (b.status === 'needs_payment' && now0 - Date.parse(b.payReadyAt || 0) > 5 * 86400000))) {
+      try { await processWaiting(); } catch (e) {}
+    }
     const photoOf = {}; P.forEach(p => { if (p.photoV) photoOf[p.id] = '/api/photo?id=' + encodeURIComponent(p.id) + '&v=' + p.photoV; });
     const today = todayET();
     const events = E.filter(e => e.status === 'approved' && e.date >= today).sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start)).map(e => Object.assign(publicEvent(e), { healerPhoto: photoOf[e.healerId] || '' }));

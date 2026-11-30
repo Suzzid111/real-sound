@@ -887,16 +887,16 @@ function bkStep2(){
   if(!v||!e||!d){toast("Please fill in your name, email, and date","#C4727A");return;}
   if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e.trim())){toast("Please check your email address","#C4727A");return;}
   var qs=bkQuestions();for(var qi=0;qi<qs.length;qi++){if(!document.getElementById("b-q-"+qi).value.trim()){toast("Please answer "+selP.name+"'s questions","#C4727A");document.getElementById("b-q-"+qi).focus();return;}}
-  if(window.REQUIRE_CONNECT&&!selP.payAcct){toast(selP.name+" is still finishing their payment setup. Please check back soon or choose another practitioner.","#C4727A");return;}
   var hasConflict=(selP.schedule||[]).some(function(s){return s.date===d;})||B.some(function(b){return b.practitionerId===selP.id&&b.status==="confirmed"&&b.date===d;});
   var conflictWarning=hasConflict?'<div class="disclaimer-box" style="border-color:#C4727A;background:linear-gradient(135deg,#fde8ea,#fde8ea)"><span style="font-size:13px;color:#A45560">'+ico('alert',14)+' '+selP.name+' already has something on their schedule this date. Consider messaging first or choosing another date.</span></div>':'';
-  var fee=selTier.price,tot=fee;
+  var fee=selTier.price,tot=fee,wait=bkWaiting();
   var rows=[["Name",escHtml(v)],["Session type",escHtml(selTier.name)+(selTier.online?' <span class="online-tag">Online</span>':'')],["Date",bkDisplayDate()],["Time",bkDisplayTime()],["Session fee","$"+fee]];
   if(document.getElementById("b-vtype").value)rows.splice(4,0,["Venue type",escHtml(document.getElementById("b-vtype").value)]);
   if(document.getElementById("b-group").value)rows.splice(4,0,["Group",escHtml(document.getElementById("b-group").value)+" people"]);
-  document.getElementById("bk-step2").innerHTML='<div class="card"><h3 style="font-weight:normal;color:#2A1F3D;margin-bottom:20px">Review your booking</h3>'+conflictWarning+''+rows.map(function(r){return '<div class="review-row"><span class="review-key">'+r[0].toUpperCase()+'</span><span style="color:#2A1F3D">'+r[1]+'</span></div>';}).join("")+'<div style="display:flex;justify-content:space-between;padding:12px 0;font-size:17px;font-weight:bold"><span class="text-gold">TOTAL</span><span class="text-gold">$'+tot+'</span></div><div class="disclaimer-box"><label class="disclaimer-label"><input type="checkbox" id="b-agreed" style="margin-top:3px;accent-color:#6B4699"><span class="disclaimer-text">Your card is charged only after the practitioner confirms. Cancellation policy: cancel at least 24 hours before your session for a full refund; later cancellations and no-shows are not refunded. You can cancel anytime with the link in your email, or under My Bookings. I understand that REAL Holistic Network is a marketplace platform. REAL Holistic Network is not responsible for the conduct or services of any practitioner. By confirming I agree that REAL Holistic Network bears no liability for any injury or damage arising from this session.</span></label></div><label style="display:flex;gap:8px;align-items:flex-start;font-size:12px;color:#7A6E8A;margin:4px 0 12px;cursor:pointer"><input type="checkbox" id="b-news" style="width:auto;margin-top:2px;accent-color:#6B4699"><span>Send me healing tips, events and offers from REAL Holistic Network (optional, unsubscribe anytime)</span></label><div id="bk-gift"></div><div class="stripe-box" id="bk-card-box"><div style="font-size:11px;letter-spacing:.1em;color:#6B4699;margin-bottom:10px">PAYMENT DETAILS</div><div id="card-element"></div><div style="font-size:10px;color:#A990C9;margin-top:8px;text-align:center">'+ico('lock',11)+' Secured by Stripe</div></div><div id="card-errors"></div><div style="display:flex;gap:10px;margin-top:8px"><button class="btn btn-ghost" style="flex:1" onclick="bkStep1()">Edit</button><button class="btn btn-gold" id="pay-btn" style="flex:2;padding:14px;font-size:15px" onclick="confirmBooking()">'+bkPayLabel()+'</button></div></div>';
+  document.getElementById("bk-step2").innerHTML='<div class="card"><h3 style="font-weight:normal;color:#2A1F3D;margin-bottom:20px">Review your booking</h3>'+conflictWarning+''+rows.map(function(r){return '<div class="review-row"><span class="review-key">'+r[0].toUpperCase()+'</span><span style="color:#2A1F3D">'+r[1]+'</span></div>';}).join("")+'<div style="display:flex;justify-content:space-between;padding:12px 0;font-size:17px;font-weight:bold"><span class="text-gold">TOTAL</span><span class="text-gold">$'+tot+'</span></div><div class="disclaimer-box"><label class="disclaimer-label"><input type="checkbox" id="b-agreed" style="margin-top:3px;accent-color:#6B4699"><span class="disclaimer-text">Your card is charged only after the practitioner confirms. Cancellation policy: cancel at least 24 hours before your session for a full refund; later cancellations and no-shows are not refunded. You can cancel anytime with the link in your email, or under My Bookings. I understand that REAL Holistic Network is a marketplace platform. REAL Holistic Network is not responsible for the conduct or services of any practitioner. By confirming I agree that REAL Holistic Network bears no liability for any injury or damage arising from this session.</span></label></div><label style="display:flex;gap:8px;align-items:flex-start;font-size:12px;color:#7A6E8A;margin:4px 0 12px;cursor:pointer"><input type="checkbox" id="b-news" style="width:auto;margin-top:2px;accent-color:#6B4699"><span>Send me healing tips, events and offers from REAL Holistic Network (optional, unsubscribe anytime)</span></label>'+(wait?'<div class="disclaimer-box" style="background:#FBF6EC"><span style="font-size:13px;color:#4A3F5C;line-height:1.7">'+escHtml(selP.name)+' is finishing their payment setup. Send your request now and we\'ll hold your time. As soon as they\'re ready (within 2 days), we\'ll email you a secure link to pay. <strong>No card is needed now</strong>, and you\'re never charged until '+escHtml(selP.name)+' confirms.</span></div>':'<div id="bk-gift"></div><div class="stripe-box" id="bk-card-box"><div style="font-size:11px;letter-spacing:.1em;color:#6B4699;margin-bottom:10px">PAYMENT DETAILS</div><div id="card-element"></div><div style="font-size:10px;color:#A990C9;margin-top:8px;text-align:center">'+ico('lock',11)+' Secured by Stripe</div></div>')+'<div id="card-errors"></div><div style="display:flex;gap:10px;margin-top:8px"><button class="btn btn-ghost" style="flex:1" onclick="bkStep1()">Edit</button><button class="btn btn-gold" id="pay-btn" style="flex:2;padding:14px;font-size:15px" onclick="confirmBooking()">'+bkPayLabel()+'</button></div></div>';
   document.getElementById("bk-step1").style.display="none";
   document.getElementById("bk-step2").style.display="block";
+  if(wait)return;
   renderBkGift();
   ensureStripe(selP.payAcct||'');
   setTimeout(function(){
@@ -925,6 +925,7 @@ async function confirmBooking(){
     }catch(e){toast("Couldn't reserve that time. Please try again.","#C4727A");btn.disabled=false;btn.textContent=bkPayLabel();return;}
   }
   var releaseHold=function(){if(useSlot&&bkLockId)reserveSlot("release").catch(function(){});};
+  if(bkWaiting())return sendWaitingRequest(btn,useSlot,releaseHold);
   try{
     var gplan=bkGiftPlan(),giftCodes=gplan.uses.map(function(u){return u.code;});
     var piRes=await fetch('/api/create-payment-intent',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({practitionerId:selP.id,tierId:selTier.id,sessionType:selTier.name,giftCodes:giftCodes,refHealer:refHealerId(),email:document.getElementById("b-email").value,start:useSlot?bkSlot.toISOString():(document.getElementById("b-date").value+" "+document.getElementById("b-time").value)})});
@@ -957,6 +958,21 @@ async function confirmBooking(){
     releaseHold();btn.disabled=false;btn.textContent=bkPayLabel();
     toast("Something went wrong. Please try again.","#C4727A");
   }
+}
+
+// A request for a practitioner who hasn't connected Stripe yet (no card now).
+async function sendWaitingRequest(btn,useSlot,releaseHold){
+  try{
+    var saved=await api("/api/booking",{waitForStripe:true,practitionerId:selP.id,tierId:selTier.id,sessionType:selTier.name,venueName:document.getElementById("b-venue").value,email:document.getElementById("b-email").value,date:document.getElementById("b-date").value,time:document.getElementById("b-time").value,venueType:document.getElementById("b-vtype").value,groupSize:document.getElementById("b-group").value,notes:document.getElementById("b-notes").value,startUTC:useSlot?bkSlot.toISOString():null,durationMin:useSlot?tierDuration(selP,selTier):null,healerTz:useSlot?getAvail(selP).tz:null,lockId:useSlot?bkLockId:null,refHealer:refHealerId(),source:LANDING_SRC||"direct",clientTz:browserTz(),intake:bkQuestions().map(function(q,i){return document.getElementById("b-q-"+i).value.trim();}),bufferMin:useSlot?bkBuffer(selP):0});
+    if(!saved.ok){releaseHold();document.getElementById("card-errors").textContent=saved.error||"Something went wrong. Please try again.";btn.disabled=false;btn.textContent=bkPayLabel();return;}
+    if(document.getElementById("b-news")&&document.getElementById("b-news").checked)api("/api/community",{action:"subscribe",email:document.getElementById("b-email").value,source:"booking"});
+    B.push({practitionerId:selP.id,status:"needs_stripe",date:document.getElementById("b-date").value,time:document.getElementById("b-time").value,startUTC:useSlot?bkSlot.toISOString():null,durationMin:useSlot?tierDuration(selP,selTier):null});
+    if(useSlot)reserveSlot("keep",{bookingId:saved.booking.id}).catch(function(){});
+    document.getElementById("bk-step2").style.display="none";
+    document.getElementById("bk-step3").innerHTML='<div class="card card-gold" style="text-align:center;padding:36px"><div style="font-size:52px;margin-bottom:16px">'+ico('check',48,'#C9922A')+'</div><h2 class="text-gold" style="font-weight:normal;margin-bottom:10px">Request Sent!</h2><p class="text-soft" style="margin-bottom:8px;line-height:1.7;font-size:14px">Your time is being held. '+escHtml(selP.name)+' is finishing their payment setup, and we\'ll email you a secure link to pay as soon as they\'re ready.</p><p class="text-soft" style="margin-bottom:24px;font-size:13px">Nothing has been charged. Your card is only charged once '+escHtml(selP.name)+' confirms.</p>'+(saved.booking.manageCode?'<button class="btn btn-purple" style="margin:0 6px 8px 0" onclick="openManage(\''+saved.booking.manageCode+'\')">View or cancel my request</button>':'')+'<button class="btn btn-outline" onclick="showPage(\'find\')">Back to practitioners</button></div>';
+    document.getElementById("bk-step3").style.display="block";
+    toast("Booking request sent!");
+  }catch(e){releaseHold();btn.disabled=false;btn.textContent=bkPayLabel();toast("Something went wrong. Please try again.","#C4727A");}
 }
 
 // "Hi, I'm Sue" box on the Join page (photo: /sue-photo.jpg in the repo).
@@ -1059,8 +1075,11 @@ function bookingWhenText(b){
   return (b.date?fmtDay(new Date(b.date+"T12:00:00Z"),"UTC"):"")+t;
 }
 function bookingStatusHtml(b,admin){
+  if(b.status==="cancelled"&&b.cancelReason==="no_stripe")return '<span class="status-cancelled">cancelled · Stripe not connected</span>';
   if(b.status==="cancelled")return '<span class="status-cancelled">cancelled'+(b.wasConfirmed?(b.refunded?' · refunded':(admin?' · late, not refunded':' · late, you\'re paid')):'')+'</span>';
   if(b.status==="proposed")return '<span class="status-proposed">new time sent</span>';
+  if(b.status==="needs_stripe")return '<span class="status-pending">'+(admin?'waiting on healer\'s Stripe':'connect Stripe to accept')+'</span>';
+  if(b.status==="needs_payment")return '<span class="status-proposed">client is paying</span>';
   return '<span class="status-'+escHtml(b.status)+'">'+escHtml(b.status)+'</span>';
 }
 // Notes and answers to the healer's questions, tucked into a tap-to-open box
@@ -1090,6 +1109,11 @@ function renderPayCard(){
     el.innerHTML=box("card-gold",waiting?"⏳ Stripe is checking your information":"💳 Almost done! Finish your Stripe setup",waiting?"You sent everything Stripe asked for. Stripe usually finishes checking within a few minutes, sometimes a day or two. Clients can book you online as soon as it is done.":"Stripe needs a little more information before clients can pay you. Click below to pick up where you left off.",(waiting?'':'<button class="btn btn-gold" id="connect-btn" onclick="startConnect()">Finish Stripe setup →</button>')+'<button class="btn btn-ghost" style="font-size:12px;padding:8px 14px" onclick="checkConnect(true)">Check again</button>');
   }else{
     el.innerHTML=box("card-purple","✓ You are set up to get paid","When you accept a booking, the client is charged and you are paid: 100% of your price for clients you bring with your own link, 85% for clients REAL Holistic Network brings you (Stripe\'s card fee comes out of your share). Stripe sends your money to your bank."+(c.payouts?"":"<br><strong>Stripe still needs your bank details before it can send payouts.</strong> Open your Stripe dashboard to add them."),dash);
+  }
+  var waitB=myB().filter(function(b){return b.status==="needs_stripe";});
+  if(waitB.length&&!c.charges){
+    var soon=waitB.map(function(b){return Date.parse(b.waitUntil||0);}).sort()[0],hrs=Math.max(0,Math.round((soon-Date.now())/3600000));
+    el.innerHTML='<div class="card" style="margin-bottom:16px;border:2px solid #C9922A;background:#FFFBF2"><div style="font-weight:bold;color:#2A1F3D;font-size:17px;margin-bottom:6px">🔔 '+(waitB.length===1?escHtml(waitB[0].venueName)+' is waiting to book you!':waitB.length+' clients are waiting to book you!')+'</div><div class="text-soft" style="font-size:13px;line-height:1.7">Connect Stripe below to accept and get paid. You have about <strong>'+hrs+' hour'+(hrs===1?'':'s')+'</strong> left, or the request is cancelled.</div></div>'+el.innerHTML;
   }
   if(c.id&&!c.charges&&!PAY_CHECKED){PAY_CHECKED=true;checkConnect(false);}
 }
@@ -1390,7 +1414,7 @@ function removeService(i){var L=(ADMIN_DATA.services||MODS).slice(),m=L[i];if(!c
 
 async function toggleRequireConnect(){
   var on=!ADMIN_DATA.requireConnect;
-  if(on){var ready=ADMIN_DATA.practitioners.filter(function(p){return p.payStatus&&p.payStatus.charges;}).length;if(!confirm("Turn ON? Only "+ready+" of "+ADMIN_DATA.practitioners.length+" healers have connected Stripe. Everyone else will not be bookable online until they connect."))return;}
+  if(on){var ready=ADMIN_DATA.practitioners.filter(function(p){return p.payStatus&&p.payStatus.charges;}).length;if(!confirm("Turn ON? Only "+ready+" of "+ADMIN_DATA.practitioners.length+" healers have connected Stripe. The others can still get requests, and have 48 hours to connect before a request is cancelled."))return;}
   var j=await api("/api/admin",{action:"requireConnect",on:on},ADMIN_TOKEN);
   if(!j.ok){toast(j.error||"Couldn't save","#C4727A");return;}
   ADMIN_DATA=j;renderAdmin();toast("Saved ✓","#4A9B8E");
@@ -1415,7 +1439,7 @@ function renderAdmin(){
   document.getElementById("admin-copy-emails-btn").style.display=isOwner?"inline-block":"none";
   document.getElementById("admin-owner-controls").style.display=isOwner?"block":"none";
   if(isOwner){
-    document.getElementById("admin-owner-controls").innerHTML='<div class="card card-purple" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px"><div><div style="font-weight:bold;color:#2A1F3D;font-size:13px">Team Admin Access</div><div class="text-soft" style="font-size:11px">Team code is currently '+(TEAM_ADMIN_ACTIVE?"ON — helpers can log in":"OFF — helper code is locked out")+'</div></div><div style="display:flex;gap:8px"><button class="btn '+(TEAM_ADMIN_ACTIVE?"btn-danger":"btn-teal")+'" style="font-size:12px;padding:7px 14px" onclick="toggleTeamAccess()">Turn '+(TEAM_ADMIN_ACTIVE?"OFF":"ON")+'</button><button class="btn btn-ghost" style="font-size:12px;padding:7px 14px" onclick="sendTestEmail()">✉ Send test email</button></div></div>'+'<div class="card card-gold" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-top:12px"><div><div style="font-weight:bold;color:#2A1F3D;font-size:13px">Require Stripe for online booking'+(ADMIN_DATA.stripeMode==="test"?' (sandbox)':'')+'</div><div class="text-soft" style="font-size:11px">'+(ADMIN_DATA.requireConnect?"ON: only healers who connected Stripe can be booked online. Their money goes straight to them.":"OFF: healers without Stripe can still be booked, and their payments come to YOUR Stripe account (you would pay them yourself).")+'</div></div><button class="btn '+(ADMIN_DATA.requireConnect?"btn-ghost":"btn-gold")+'" style="font-size:12px;padding:7px 14px" onclick="toggleRequireConnect()">Turn '+(ADMIN_DATA.requireConnect?"OFF":"ON")+'</button></div>'+adminServicesCard();
+    document.getElementById("admin-owner-controls").innerHTML='<div class="card card-purple" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px"><div><div style="font-weight:bold;color:#2A1F3D;font-size:13px">Team Admin Access</div><div class="text-soft" style="font-size:11px">Team code is currently '+(TEAM_ADMIN_ACTIVE?"ON — helpers can log in":"OFF — helper code is locked out")+'</div></div><div style="display:flex;gap:8px"><button class="btn '+(TEAM_ADMIN_ACTIVE?"btn-danger":"btn-teal")+'" style="font-size:12px;padding:7px 14px" onclick="toggleTeamAccess()">Turn '+(TEAM_ADMIN_ACTIVE?"OFF":"ON")+'</button><button class="btn btn-ghost" style="font-size:12px;padding:7px 14px" onclick="sendTestEmail()">✉ Send test email</button></div></div>'+'<div class="card card-gold" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-top:12px"><div><div style="font-weight:bold;color:#2A1F3D;font-size:13px">Require Stripe for online booking'+(ADMIN_DATA.stripeMode==="test"?' (sandbox)':'')+'</div><div class="text-soft" style="font-size:11px">'+(ADMIN_DATA.requireConnect?"ON: money always goes straight to the healer. Healers without Stripe can still get requests (no card taken); they have 48 hours to connect, then the client pays.":"OFF: healers without Stripe can still be booked, and their payments come to YOUR Stripe account (you would pay them yourself).")+'</div></div><button class="btn '+(ADMIN_DATA.requireConnect?"btn-ghost":"btn-gold")+'" style="font-size:12px;padding:7px 14px" onclick="toggleRequireConnect()">Turn '+(ADMIN_DATA.requireConnect?"OFF":"ON")+'</button></div>'+adminServicesCard();
   }
   var conf=B.filter(function(b){return b.status==="confirmed";});
   var rev=B.filter(isPaidBooking).reduce(function(s,b){return s+b.platformFee;},0);
@@ -1982,7 +2006,9 @@ function bkGiftPlan(){
   BK_GIFTS.forEach(function(g){var a=Math.min(g.balance,left);if(a>0){uses.push({code:g.code,amount:a});left-=a;total+=a;}});
   return {uses:uses,total:total};
 }
-function bkPayLabel(){if(!selTier)return "Request →";var due=selTier.price-bkGiftPlan().total;return due>0?"Pay $"+due+" & Request →":"Send Request →";}
+// Practitioner hasn't connected Stripe yet: the client sends a request with no card.
+function bkWaiting(){return !!(window.REQUIRE_CONNECT&&selP&&!selP.payAcct);}
+function bkPayLabel(){if(!selTier)return "Request →";if(bkWaiting())return "Send Request →";var due=selTier.price-bkGiftPlan().total;return due>0?"Pay $"+due+" & Request →":"Send Request →";}
 function renderBkGift(){
   var el=document.getElementById("bk-gift");if(!el||!selTier)return;
   var plan=bkGiftPlan(),due=selTier.price-plan.total;
@@ -2435,7 +2461,7 @@ async function checkReschedLink(){
 }
 // ---------------- client: view / cancel a booking (/?booking=... and My Bookings) ----------------
 function clientStatusHtml(v){
-  var m={pending:['status-pending','Waiting for '+escHtml(v.healerName)+' to confirm'],proposed:['status-proposed','New time suggested · check your email'],confirmed:['status-confirmed','Confirmed'],declined:['status-declined','Not available'],cancelled:['status-cancelled','Cancelled'+(v.refunded?' · refunded':'')]}[v.status]||['status-pending',escHtml(v.status)];
+  var m={pending:['status-pending','Waiting for '+escHtml(v.healerName)+' to confirm'],proposed:['status-proposed','New time suggested · check your email'],confirmed:['status-confirmed','Confirmed'],declined:['status-declined','Not available'],needs_stripe:['status-pending',escHtml(v.healerName)+' is finishing payment setup · we\'ll email you a link to pay'],needs_payment:['status-proposed','Ready! Please finish your booking'],cancelled:['status-cancelled','Cancelled'+(v.refunded?' · refunded':'')]}[v.status]||['status-pending',escHtml(v.status)];
   return '<span class="'+m[0]+'">'+m[1]+'</span>';
 }
 function cancelWarning(v){
@@ -2451,8 +2477,34 @@ function clientBookingCard(v,act,key){
   if(v.icsUrl&&!v.past)btns.push('<a class="btn btn-ghost" style="text-decoration:none;font-size:13px;padding:9px 14px" href="'+escHtml(v.icsUrl)+'">Apple / Outlook</a>');
   if(v.reviewUrl)btns.push('<a class="btn btn-gold" style="text-decoration:none;font-size:13px;padding:9px 14px" href="'+escHtml(v.reviewUrl)+'">Leave a review</a>');
   if(P.some(function(p){return p.id===v.healerId;}))btns.push('<button class="btn btn-outline" style="font-size:13px;padding:9px 14px" onclick="closeManage();openBooking(\''+v.healerId+'\')">Book again</button>');
+  if(v.payNow&&act==="code")btns.unshift('<button class="btn btn-gold" style="font-size:13px;padding:9px 14px" onclick="openPayNow(\''+escHtml(key)+'\',\''+escHtml(v.payAcct)+'\','+(+v.total||0)+')">Finish booking: add card</button>');
+  else if(v.payNow&&v.manageCode)btns.unshift('<button class="btn btn-gold" style="font-size:13px;padding:9px 14px" onclick="openManage(\''+escHtml(v.manageCode)+'\')">Finish booking</button>');
   var cancel=v.canCancel?'<div id="cx-'+v.id+'" style="margin-top:12px"><button class="btn btn-danger" style="font-size:13px;padding:9px 14px" onclick="askCancel(\''+v.id+'\')">Cancel this '+(v.status==="confirmed"?"session":"request")+'</button></div>':'';
   return '<div class="booking-card" data-cx-act="'+act+'" data-cx-key="'+escHtml(key||"")+'" data-cx-warn="'+escHtml(cancelWarning(v))+'"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-start"><div style="flex:1;min-width:180px"><div style="font-weight:bold;color:#2A1F3D">'+escHtml(v.sessionType||"Session")+' with '+escHtml(v.healerName)+'</div><div style="font-size:14px;color:#6B4699;margin:4px 0">'+escHtml(v.when)+'</div><div class="text-soft" style="font-size:12px">$'+escHtml(v.total)+(v.giftTotal?' · $'+escHtml(v.giftTotal)+' by gift certificate':'')+(v.online?' · <span class="online-tag">Online</span>':'')+'</div></div><div>'+clientStatusHtml(v)+'</div></div>'+(btns.length?'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">'+btns.join("")+'</div>':'')+cancel+'</div>';
+}
+// Paying for a request that waited on the practitioner's Stripe setup
+function openPayNow(code,acct,total){
+  var o=document.getElementById("manage-overlay");if(!o)return;
+  o.innerHTML='<div class="card" style="max-width:480px;width:100%;background:#fff"><div class="section-title">FINISH YOUR BOOKING</div><div class="text-soft" style="font-size:13px;line-height:1.6;margin-bottom:12px">Your card is <strong>not charged</strong> until your practitioner confirms the session. Cancel at least 24 hours before your session for a full refund.</div><div class="stripe-box"><div style="font-size:11px;letter-spacing:.1em;color:#6B4699;margin-bottom:10px">PAYMENT DETAILS</div><div id="card-element"></div><div style="font-size:10px;color:#A990C9;margin-top:8px;text-align:center">'+ico('lock',11)+' Secured by Stripe</div></div><div id="card-errors"></div><button class="btn btn-gold full-width" id="paynow-btn" style="padding:14px;font-size:15px;margin-top:8px" onclick="doPayNow(\''+code+'\')">Save card &amp; send ($'+total+')</button><button class="btn btn-ghost full-width" style="margin-top:6px" onclick="openManage(\''+code+'\')">Back</button></div>';
+  ensureStripe(acct);
+  setTimeout(function(){try{cardElement.unmount();}catch(e){}cardElement.mount('#card-element');},100);
+}
+async function doPayNow(code){
+  var btn=document.getElementById("paynow-btn"),err=document.getElementById("card-errors");
+  btn.disabled=true;btn.textContent="Processing…";
+  var reset=function(m){err.textContent=m;btn.disabled=false;btn.textContent="Try again";};
+  try{
+    var r=await fetch('/api/create-payment-intent',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({bookingCode:code})});
+    var d=await r.json();
+    if(d.error)return reset(d.error);
+    if((d.stripeAccount||'')!==STRIPE_ACCT)return reset("This practitioner's payment setup just changed. Please close this and open your link again. Your card was not charged.");
+    var res=await stripe.confirmCardPayment(d.clientSecret,{payment_method:{card:cardElement}});
+    if(res.error)return reset(res.error.message);
+    var j=await api("/api/booking",{action:"finish",code:code,paymentIntentId:d.paymentIntentId});
+    if(!j.ok)return reset(j.error||"Something went wrong. Your card was not charged.");
+    toast("Thank you! Your request is sent ✓","#4A9B8E");
+    openManage(code);
+  }catch(e){reset("Something went wrong. Please try again. Your card was not charged.");}
 }
 function askCancel(id){
   var box=document.getElementById("cx-"+id);if(!box)return;
@@ -2520,7 +2572,7 @@ async function renderMyBookingsPage(){
 function renderMyBookingsList(){
   var el=document.getElementById("mybookings-body");if(!el)return;
   var now=Date.now(),list=MB_LIST||[];
-  var up=list.filter(function(v){return !v.past&&["pending","proposed","confirmed"].indexOf(v.status)>-1;}).sort(function(a,b){return (a.start||0)-(b.start||0);});
+  var up=list.filter(function(v){return !v.past&&["pending","proposed","confirmed","needs_stripe","needs_payment"].indexOf(v.status)>-1;}).sort(function(a,b){return (a.start||0)-(b.start||0);});
   var rest=list.filter(function(v){return up.indexOf(v)<0;});
   var email=el.getAttribute("data-email")||"";
   el.innerHTML='<p class="text-soft" style="font-size:13px;margin-bottom:16px">'+(email?'Bookings for '+escHtml(email)+'. ':'')+'<a href="#" style="color:#6B4699" onclick="mbSignOut();return false">Not you?</a></p>'

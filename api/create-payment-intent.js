@@ -10,7 +10,7 @@
 //
 // Gift certificate codes (giftCodes) pay first; the card is only for the rest.
 // If the codes cover everything, no card is needed (noCard: true).
-import { loadHealers, getJSON, str, tooManyTries, clientIp, payAccount, platformFeeCents, bookingPct } from './_lib.js';
+import { loadHealers, loadBookings, getJSON, str, tooManyTries, clientIp, payAccount, platformFeeCents, bookingPct, safeEqual } from './_lib.js';
 import { stripe } from './_bookings.js';
 import { planGifts } from './_gifts.js';
 
@@ -20,6 +20,26 @@ export default async function handler(req, res) {
     if (await tooManyTries('pi:' + clientIp(req), 30)) return res.status(429).json({ error: 'Too many tries. Please wait a few minutes.' });
     const b = req.body || {};
     const P = await loadHealers();
+    // Paying for a request that waited on the practitioner's Stripe setup (private link from the email).
+    if (b.bookingCode) {
+      const m = /^(b\d+)\.([a-f0-9]{24})$/.exec(String(b.bookingCode));
+      const bk = m && (await loadBookings()).find(x => x.id === m[1]);
+      if (!bk || !bk.manageKey || !safeEqual(bk.manageKey, m[2])) return res.status(400).json({ error: 'This link is not valid. Please check your email for the latest link.' });
+      if (bk.status !== 'needs_payment') return res.status(400).json({ error: 'This request is no longer waiting for payment.' });
+      const hp = P.find(x => x.id === bk.practitionerId);
+      const acct = hp && payAccount(hp);
+      if (!acct) return res.status(400).json({ error: 'This practitioner\'s payment setup is not ready. Your card was not charged.' });
+      const dollars = Number(bk.total);
+      const params = {
+        amount: Math.round(dollars * 100), currency: 'usd', capture_method: 'manual',
+        receipt_email: /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(bk.email || '') ? bk.email : undefined,
+        description: `${bk.sessionType} with ${bk.practitionerName} (REAL Holistic Network)`,
+        metadata: { practitionerId: bk.practitionerId, practitioner: bk.practitionerName, session: bk.sessionType, bookingId: bk.id, platformPct: String(bk.platformPct) }
+      };
+      if (platformFeeCents(dollars, bk.platformPct) > 0) params.application_fee_amount = platformFeeCents(dollars, bk.platformPct);
+      const pi = await stripe().paymentIntents.create(params, { stripeAccount: acct });
+      return res.status(200).json({ clientSecret: pi.client_secret, paymentIntentId: pi.id, stripeAccount: acct, cardTotal: dollars });
+    }
     const p = P.find(x => x.id === b.practitionerId);
     if (!p) return res.status(400).json({ error: 'Practitioner not found. Please refresh the page and try again.' });
     const tiers = p.sessionTypes && p.sessionTypes.length ? p.sessionTypes : [{ id: 'legacy', name: 'Session', price: p.rate || 0 }];

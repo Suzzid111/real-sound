@@ -14,7 +14,9 @@ export async function setBookingStatus(id, status, onlyHealerId, who) {
   const B = await loadBookings();
   const b = B.find(x => x.id === id);
   if (!b || (onlyHealerId && b.practitionerId !== onlyHealerId)) return { ok: false, error: 'Booking not found' };
-  if (b.status !== 'pending' && b.status !== 'proposed') return { ok: false, error: 'This booking was already ' + b.status };
+  const waitingNow = b.status === 'needs_stripe' || b.status === 'needs_payment';
+  if (waitingNow && status === 'confirmed') return { ok: false, error: b.status === 'needs_stripe' ? 'Please connect Stripe first. Then the client gets a link to pay, and you can confirm.' : 'The client hasn\'t paid yet. You can confirm as soon as they do.' };
+  if (b.status !== 'pending' && b.status !== 'proposed' && !waitingNow) return { ok: false, error: 'This booking was already ' + b.status };
 
   if (b.paymentIntentId) {
     try {

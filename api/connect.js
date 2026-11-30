@@ -4,6 +4,7 @@
 //   status → asks Stripe whether their account is ready and saves the answer
 import { getSession, loadHealers, saveHealers, loadBookings, selfHealer, logNote, siteUrl, stripeMode, connectOf } from './_lib.js';
 import { stripe } from './_bookings.js';
+import { processWaiting } from './_waiting.js';
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ ok: false, error: 'Method not allowed' });
@@ -57,6 +58,7 @@ export default async function handler(req, res) {
         });
         await saveHealers(P);
         if (c.charges && !wasReady) await logNote(`✅ ${p.name} can now take payments through Stripe${mode === 'test' ? ' (sandbox)' : ''}`);
+        if (c.charges) { try { await processWaiting(); } catch (e) {} }
       }
       const B = await loadBookings();
       return res.json({ ok: true, healer: selfHealer(p), bookings: B.filter(b => b.practitionerId === p.id) });

@@ -5,6 +5,7 @@ import { stripe } from './_bookings.js';
 import { releaseBookingGifts, giftBackLine } from './_gifts.js';
 import { ensureKeys, manageLink, clientWhen, sessionEnd, SITE } from './_manage.js';
 import { pingIndexNow } from './_indexnow.js';
+import { processWaiting } from './_waiting.js';
 
 export default async function handler(req, res) {
   // Vercel adds this secret to its own scheduled calls; nobody else can trigger it.
@@ -88,10 +89,13 @@ export default async function handler(req, res) {
       }
       if (changed) { await saveHealers(H); await logNote(`💌 Sent ${healerMails} welcome/Stripe reminder email${healerMails > 1 ? 's' : ''} to new healers`); }
     } catch (e) { await logNote('New-healer emails failed: ' + e.message).catch(() => {}); }
+    // Requests waiting on a practitioner's Stripe setup: move forward or close.
+    let waitingDone = 0;
+    try { waitingDone = await processWaiting(); } catch (e) { await logNote('Waiting-request check failed: ' + e.message).catch(() => {}); }
     // Tell Bing about new or changed healer and shop pages (never blocks the reminders).
     let indexed = 0;
     try { indexed = await pingIndexNow(req); } catch (e) { await logNote('IndexNow ping failed: ' + e.message).catch(() => {}); }
-    return res.json({ ok: true, sent, asked, indexed, healerMails });
+    return res.json({ ok: true, sent, asked, indexed, healerMails, waitingDone });
   } catch (err) {
     return res.status(500).json({ ok: false, error: err.message });
   }

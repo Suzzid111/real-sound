@@ -482,10 +482,10 @@ export function healerWelcomeEmail(p) {
 export function healerStripeReminderEmail(p, n) {
   return n === 1 ? {
     subject: `${firstName(p)}, one quick step so clients can book you 💳`,
-    text: `Hi ${firstName(p)},\n\nThank you again for joining REAL Holistic Network! I noticed your Stripe setup isn't finished yet. Until it is, clients can see your profile but can't book and pay you online.\n\nIt takes about 10 minutes. Log in at https://realholisticnetwork.com (tap "Practitioner Login") and tap "Connect my bank with Stripe" at the top of your dashboard.\n\n${STRIPE_SAFE}${SIGNOFF}`
+    text: `Hi ${firstName(p)},\n\nThank you again for joining REAL Holistic Network! I noticed your Stripe setup isn't finished yet. Until it is, clients can send you requests, but you can't accept them or get paid. When a client is waiting, you'll only have 48 hours to connect.\n\nIt takes about 10 minutes. Log in at https://realholisticnetwork.com (tap "Practitioner Login") and tap "Connect my bank with Stripe" at the top of your dashboard.\n\n${STRIPE_SAFE}${SIGNOFF}`
   } : {
     subject: `Still here to help you get booked, ${firstName(p)} 🌿`,
-    text: `Hi ${firstName(p)},\n\nJust a gentle reminder: your Stripe setup still isn't finished, so clients can't book you online yet. If anything about it felt confusing or worrying, just reply or email us at bookings.realsound@gmail.com and we'll help.\n\nWhen you're ready: log in at https://realholisticnetwork.com (tap "Practitioner Login") and tap "Connect my bank with Stripe."\n\n${STRIPE_SAFE}${SIGNOFF}`
+    text: `Hi ${firstName(p)},\n\nJust a gentle reminder: your Stripe setup still isn't finished, so you can't accept bookings or get paid yet. If anything about it felt confusing or worrying, just reply or email us at bookings.realsound@gmail.com and we'll help.\n\nWhen you're ready: log in at https://realholisticnetwork.com (tap "Practitioner Login") and tap "Connect my bank with Stripe."\n\n${STRIPE_SAFE}${SIGNOFF}`
   };
 }
 

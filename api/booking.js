@@ -1,7 +1,8 @@
 // api/booking.js — saves a new booking request after the client's card has
 // been authorized. The server checks the real Stripe payment (amount and
 // status) against the healer's actual price before saving anything.
-import { loadHealers, loadBookings, saveBookings, logNote, alertOwner, sendNotice, sessionWhen, redis, str, tooManyTries, clientIp, connectOf, platformFeeCents, bookingPct, saveReferralClaim } from './_lib.js';
+import { loadHealers, loadBookings, saveBookings, logNote, alertOwner, sendNotice, sessionWhen, redis, str, tooManyTries, clientIp, connectOf, platformFeeCents, bookingPct, saveReferralClaim, payAccount, getJSON, safeEqual } from './_lib.js';
+import { WAIT_HOURS, tellHealerClientWaiting } from './_waiting.js';
 import { stripe } from './_bookings.js';
 import { planGifts, holdGifts, releaseBookingGifts } from './_gifts.js';
 import { ensureKeys, manageLink, clientWhen } from './_manage.js';
@@ -11,6 +12,7 @@ export default async function handler(req, res) {
   try {
     if (await tooManyTries('booking:' + clientIp(req), 20)) return res.status(429).json({ ok: false, error: 'Too many requests. Please try again later.' });
     const b = req.body || {};
+    if (b.action === 'finish') return await finishPayment(b, res);
     const P = await loadHealers();
     const p = P.find(x => x.id === b.practitionerId);
     if (!p) return res.json({ ok: false, error: 'Practitioner not found' });
@@ -41,8 +43,15 @@ export default async function handler(req, res) {
     if (qs.length && answers.length !== qs.length) { await cancel(); return res.json({ ok: false, error: `${p.name} just updated their questions. Please refresh the page and try again. Your card was not charged.` }); }
     const intake = qs.map((q, i) => ({ q, a: str(answers[i], 1000) }));
     if (intake.some(x => !x.a)) { await cancel(); return res.json({ ok: false, error: `Please answer ${p.name}'s questions. Your card was not charged.` }); }
+    // Practitioner hasn't connected Stripe yet: take the request with NO card.
+    const waiting = !payAccount(p) && !!(await getJSON('requireConnect', false));
+    if (b.waitForStripe && !waiting) return res.json({ ok: false, error: `${p.name} just finished their payment setup. Please refresh the page and book again.` });
+    if (waiting && !b.waitForStripe) { await cancel(); return res.json({ ok: false, error: `${p.name} is still finishing their payment setup. Please refresh the page and try again. Your card was not charged.` }); }
+    if (waiting && Array.isArray(b.giftCodes) && b.giftCodes.length) return res.json({ ok: false, error: `Gift certificates can be used once ${p.name} finishes their payment setup. Please remove the code and send your request; you can add it later.` });
     let pi = null;
-    if (cardDollars > 0) {
+    if (waiting) {
+      // no payment yet
+    } else if (cardDollars > 0) {
       if (!/^pi_[A-Za-z0-9]+$/.test(piId)) return res.json({ ok: false, error: 'Missing payment' });
       if (B.some(x => x.paymentIntentId === piId)) return res.json({ ok: false, error: 'This payment was already used' });
       // Payments made straight to the healer's Stripe account live in THEIR account.
@@ -77,7 +86,7 @@ export default async function handler(req, res) {
       venueName: str(b.venueName, 150), email: str(b.email, 200), date: str(b.date, 10), time: str(b.time, 5),
       venueType: str(b.venueType, 60), groupSize: str(b.groupSize, 10), notes: str(b.notes, 2000),
       sessionType: tier.name, price: tier.price, fee: tier.price - platformFee, platformFee, total: tier.price,
-      status: 'pending', paymentMethodId: (pi && pi.payment_method) || null, createdAt: new Date().toISOString(),
+      status: waiting ? 'needs_stripe' : 'pending', waitUntil: waiting ? new Date(Date.now() + WAIT_HOURS * 3600000).toISOString() : undefined, paymentMethodId: (pi && pi.payment_method) || null, createdAt: new Date().toISOString(),
       startUTC, durationMin, healerTz, lockId, source: str(b.source, 40) || 'direct',
       stripeAccount: acct || null, platformPct: rate.pct, referral: rate.referral || undefined,
       giftUses: plan.uses.length ? plan.uses : undefined, giftTotal: plan.total || undefined,
@@ -100,6 +109,13 @@ export default async function handler(req, res) {
       throw e;
     }
     if (rate.referral) { try { await saveReferralClaim(p, bk.email, rate.claim, bk.id); } catch (e) {} }
+    if (waiting) {
+      await alertOwner(`🔔 New booking request (waiting on Stripe): ${bk.venueName} → ${bk.practitionerName} (${bk.date})`, [`Client: ${bk.venueName} (${bk.email})`, `Healer: ${bk.practitionerName} (not connected to Stripe yet: they have ${WAIT_HOURS} hours)`, `Session: ${bk.sessionType} ($${bk.total})`, `When: ${bk.date} ${bk.time || ''}`]);
+      await tellHealerClientWaiting(p, bk);
+      await sendNotice(bk.email, bk.venueName, `We received your booking request with ${bk.practitionerName}`,
+        `Thank you for booking with REAL Holistic Network!\n\nYour request for a ${bk.sessionType} with ${bk.practitionerName} on ${clientWhen(bk)} has been sent, and that time is being held for you.\n\n${bk.practitionerName} is finishing their payment setup. As soon as they're ready (within 2 days), we'll email you a secure link to pay. Your card is NOT charged until ${bk.practitionerName} confirms your session.\n\nIf they can't finish in time, we'll let you know right away. Nothing will be charged.\n\nChanged your mind? You can view or cancel your request here: ${manageLink(bk)}\n\nWith gratitude,\nREAL Holistic Network`);
+      return res.json({ ok: true, waiting: true, booking: { id: bk.id, date: bk.date, time: bk.time, total: bk.total, manageCode: `${bk.id}.${bk.manageKey}` } });
+    }
     await alertOwner(`🔔 New booking request: ${bk.venueName} → ${bk.practitionerName} (${bk.date})`, [`Client: ${bk.venueName} (${bk.email})`, `Healer: ${bk.practitionerName}`, `Session: ${bk.sessionType} ($${bk.total}${bk.giftTotal ? ', $' + bk.giftTotal + ' paid by gift certificate' : ''})`, `When: ${bk.date} ${bk.time || ''}`, `Notes: ${bk.notes || 'None'}`, bk.referral ? `💜 ${bk.practitionerName} brought this client with their own link (10% commission)` : '']);
     // Tell the healer right away, so they can confirm before the card hold runs out.
     const when = sessionWhen(bk);
@@ -115,4 +131,44 @@ export default async function handler(req, res) {
   } catch (err) {
     return res.status(500).json({ ok: false, error: 'Server error. Please try again.' });
   }
+}
+
+// The client pays for a request that was waiting on the practitioner's Stripe
+// setup. Same checks as a normal booking: the card hold must match the price
+// and go to the practitioner's own Stripe account.
+async function finishPayment(body, res) {
+  const m = /^(b\d+)\.([a-f0-9]{24})$/.exec(String(body.code || ''));
+  if (!m) return res.json({ ok: false, error: 'This link is not valid. Please check your email for the latest link.' });
+  const piId = str(body.paymentIntentId, 100);
+  if (!/^pi_[A-Za-z0-9]+$/.test(piId)) return res.json({ ok: false, error: 'Missing payment' });
+  const [B, P] = await Promise.all([loadBookings(), loadHealers()]);
+  const bk = B.find(x => x.id === m[1]);
+  if (!bk || !bk.manageKey || !safeEqual(bk.manageKey, m[2])) return res.json({ ok: false, error: 'This link is not valid. Please check your email for the latest link.' });
+  const p = P.find(x => x.id === bk.practitionerId);
+  const acct = p && payAccount(p);
+  const opt = acct ? { stripeAccount: acct } : undefined;
+  const cancel = async () => { try { await stripe().paymentIntents.cancel(piId, {}, opt); } catch (e) {} };
+  if (bk.status !== 'needs_payment' || !acct) { await cancel(); return res.json({ ok: false, error: bk.status === 'pending' || bk.status === 'confirmed' ? 'This booking is already paid.' : 'This request is closed. Your card was not charged.' }); }
+  if (B.some(x => x.paymentIntentId === piId)) return res.json({ ok: false, error: 'This payment was already used' });
+  const pi = await stripe().paymentIntents.retrieve(piId, {}, opt);
+  const cents = Math.round(Number(bk.total) * 100);
+  const feeOk = (pi.application_fee_amount || 0) === platformFeeCents(Number(bk.total), bk.platformPct);
+  if (pi.status !== 'requires_capture' || pi.amount !== cents || !feeOk || (pi.metadata || {}).bookingId !== bk.id) {
+    await cancel();
+    return res.json({ ok: false, error: 'Payment did not match this session. Your card was not charged. Please try again.' });
+  }
+  const B2 = await loadBookings();
+  const b = B2.find(x => x.id === bk.id);
+  if (!b || b.status !== 'needs_payment') { await cancel(); return res.json({ ok: false, error: 'This request just changed. Your card was not charged.' }); }
+  Object.assign(b, { status: 'pending', paymentIntentId: piId, paymentMethodId: pi.payment_method || null, stripeAccount: acct, requestedAt: b.requestedAt || b.createdAt, createdAt: new Date().toISOString(), paidAt: new Date().toISOString() });
+  await saveBookings(B2);
+  await logNote(`💳 ${b.venueName} paid for their request with ${b.practitionerName} (${b.date}); waiting for the healer to confirm`);
+  if (p.email) {
+    const answersText = (b.intake || []).length ? '\n\nTheir answers to your questions:\n' + b.intake.map(x => `• ${x.q}\n  ${x.a}`).join('\n') : '';
+    await sendNotice(p.email, p.name, `New booking request: ${b.sessionType} with ${b.venueName}`,
+      `Hi ${p.name},\n\n${b.venueName} has paid for their booking request. Please confirm it!\n\nClient: ${b.venueName}\nSession: ${b.sessionType} ($${b.total})${b.online ? ' — online' : ''}\nWhen: ${sessionWhen(b)}${b.notes ? '\n\nTheir notes: ' + b.notes : ''}${answersText}\n\nPlease log in to your dashboard at realholisticnetwork.com to confirm it, decline it, or suggest a new time. The client's card is only charged after you confirm.\n\nPlease answer within a few days — the hold on the client's card lasts about a week.\n\nREAL Holistic Network`);
+  }
+  await sendNotice(b.email, b.venueName, `Thank you! Your request with ${b.practitionerName} is sent`,
+    `Thank you! Your card is saved for your ${b.sessionType} with ${b.practitionerName} on ${clientWhen(b)}.\n\nYour card has NOT been charged yet. It is only charged once ${b.practitionerName} confirms, and you'll get an email as soon as they do.\n\nView or cancel your request here: ${manageLink(b)}\n\nWith gratitude,\nREAL Holistic Network`);
+  return res.json({ ok: true });
 }
