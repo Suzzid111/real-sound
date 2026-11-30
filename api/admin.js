@@ -155,7 +155,7 @@ export default async function handler(req, res) {
         const E = await loadEvents();
         const now = new Date().toISOString();
         E.push(Object.assign({ id: 'ev' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), healerId: '', healerAvatar: '', rsvps: [], createdAt: now },
-          c.event, { healerName: str(raw.host, 120) || 'REAL Holistic Network', kind: 'partner', paid: !!raw.paid, signupUrl: url, status: 'approved', declineReason: '', updatedAt: now, reviewedAt: now }));
+          c.event, { healerName: str(raw.host, 120) || 'REAL Holistic Network', kind: 'partner', cat: ['practitioner', 'vendor', 'school', 'shop'].indexOf(raw.cat) > -1 ? raw.cat : 'shop', paid: !!raw.paid, signupUrl: url, status: 'approved', declineReason: '', updatedAt: now, reviewedAt: now }));
         await saveEvents(E);
         await logNote(`📣 Added event "${c.event.title}" (${c.event.date})`);
         break;

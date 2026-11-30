@@ -12,6 +12,7 @@
 <meta property="og:description" content="Your REAL connection to holistic wellness. Find and book holistic practitioners: Reiki, sound healing, breathwork, meditation and more.">
 <script src="/shops-data.js"></script>
 <script src="/schools-data.js"></script>
+<script src="/events-data.js"></script>
 <script src="https://js.stripe.com/v3/" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
 <script>(function(){emailjs.init({publicKey:"2iDmkgKIVLziQiw1Y"});})();</script>
@@ -302,7 +303,7 @@ input[type=date],input[type=time]{min-width:0;max-width:100%;box-sizing:border-b
 <div id="page-events" class="page">
 <div class="wrap">
   <h2 style="font-weight:normal;font-size:24px;margin-bottom:6px;color:#2A1F3D">Community Events</h2>
-  <p class="text-soft" style="margin-bottom:8px;font-size:14px">Local gatherings hosted by our practitioners, shops and community partners. Tap a highlighted day to see what's happening.</p>
+  <p class="text-soft" style="margin-bottom:8px;font-size:14px">Gatherings from our practitioners, shops, studios and schools, plus holistic fairs and expos across the country looking for vendors and practitioners. Tap a color to filter, or tap a highlighted day to see what's happening.</p>
   <p style="margin-bottom:18px;font-size:13px"><span class="text-purple" style="cursor:pointer" onclick="openShopPartner()">Own a holistic shop, studio or school? Share your events here →</span></p>
   <div id="events-body"></div>
 </div>
@@ -635,7 +636,7 @@ async function loadFromServer(){
   checkManageLink();
   checkMyBookingsLink();
   checkBookLink();
-  try{var pgq=new URLSearchParams(location.search).get("page");if(pgq&&document.getElementById("page-"+pgq)&&["shops","find","events","learn","gifts","join"].indexOf(pgq)>-1)showPage(pgq);}catch(e){}
+  try{var pgq=new URLSearchParams(location.search).get("page");if(pgq==="events"){var tq=new URLSearchParams(location.search).get("type");if(["practitioner","vendor","school","shop"].indexOf(tq)>-1)EV_CAT=tq;}if(pgq&&document.getElementById("page-"+pgq)&&["shops","find","events","learn","gifts","join"].indexOf(pgq)>-1)showPage(pgq);}catch(e){}
   checkConnectReturn();
   checkJoinLink();
   checkNewsletterLink();
@@ -2281,14 +2282,55 @@ var PARTNER_EVENTS=[
   ,{id:"pe-asc-naf-0718",title:"New Age Fair",date:"2027-07-18",start:"10:00",end:"16:00",location:"Pitkin Community Center, 30 Greenfield St, Wethersfield, CT",healerName:"Astrological Society of Connecticut",paid:false,description:"Free admission. Readings, vendors, wellness practitioners and free lectures. Vendors: call 860-568-8617 or email info.myasc@gmail.com (put NAF in the subject).",signupUrl:"https://myasc.org/new-age-fairs/"}
   ,{id:"pe-asc-naf-1107",title:"New Age Fair",date:"2027-11-07",start:"10:00",end:"16:00",location:"Pitkin Community Center, 30 Greenfield St, Wethersfield, CT",healerName:"Astrological Society of Connecticut",paid:false,description:"Free admission. Readings, vendors, wellness practitioners and free lectures. Vendors: call 860-568-8617 or email info.myasc@gmail.com (put NAF in the subject).",signupUrl:"https://myasc.org/new-age-fairs/"}
 ];
+var EV_CAT=null;
+var EV_CATS=[
+  {k:"practitioner",label:"Practitioner events",short:"PRACTITIONER EVENT",color:"#6B4699"},
+  {k:"vendor",label:"Vendor fairs & expos",short:"VENDOR FAIR / EXPO",color:"#C9922A"},
+  {k:"school",label:"Schools & training",short:"SCHOOL / TRAINING",color:"#4E8A5B"},
+  {k:"shop",label:"Shops & studios",short:"SHOP / STUDIO EVENT",color:"#C4727A"}
+];
+function evCatInfo(k){for(var i=0;i<EV_CATS.length;i++)if(EV_CATS[i].k===k)return EV_CATS[i];return EV_CATS[0];}
+var PE_CAT={"pe-hm":"practitioner","pe-rihha-web":"practitioner","pe-sc":"shop","pe-wl":"shop","pe-rihha-expo":"vendor","pe-asc-naf":"vendor"};
+function peCat(id){for(var k in PE_CAT)if(id.indexOf(k)===0)return PE_CAT[k];return "shop";}
+function evAddDays(d,n){var x=new Date(d+"T12:00:00");x.setDate(x.getDate()+n);return x.toISOString().slice(0,10);}
 function evAll(){
-  var list=(window.EVENTS||[]).map(function(e){return Object.assign({type:e.kind==="partner"?"partner":"healer"},e);});
   var today=new Date().toISOString().slice(0,10);
-  PARTNER_EVENTS.forEach(function(e){if(e.date>=today)list.push(Object.assign({type:"partner",paid:true},e));});
+  var list=(window.EVENTS||[]).map(function(e){
+    var cat=e.kind==="partner"?(e.cat||(e.hostKind==="school"?"school":"shop")):"practitioner";
+    if(["practitioner","vendor","school","shop"].indexOf(cat)<0)cat="shop";
+    return Object.assign({type:e.kind==="partner"?"partner":"healer"},e,{cat:cat});
+  });
+  PARTNER_EVENTS.forEach(function(e){if(e.date>=today)list.push(Object.assign({type:"partner",paid:true},e,{cat:e.cat||peCat(e.id)}));});
   ((window.CONTENT||{}).teachings||[]).forEach(function(t){
-    if(t.kind==="class"&&t.date&&t.date>=today)list.push({type:"rhn",id:t.id,title:t.title,date:t.date,start:t.time||"",location:t.location,description:t.description,signupUrl:t.signupUrl,healerName:"REAL Holistic Network"});
+    if(t.kind==="class"&&t.date&&t.date>=today)list.push({type:"rhn",cat:"practitioner",id:t.id,title:t.title,date:t.date,start:t.time||"",location:t.location,description:t.description,signupUrl:t.signupUrl,healerName:"REAL Holistic Network"});
+  });
+  (window.VENDOR_EVENTS||[]).forEach(function(v){
+    var d=v.date,endDate=v.end||"";
+    if(v.dates){d=null;for(var i=0;i<v.dates.length;i++){var last=v.twoDay?evAddDays(v.dates[i],1):v.dates[i];if(last>=today){d=v.dates[i];break;}}if(!d)return;endDate=v.twoDay?evAddDays(d,1):"";}
+    else if((endDate||d)<today)return;
+    var desc=[];
+    if(v.note)desc.push(v.note);
+    if(v.price)desc.push("Vendor fee: "+v.price);
+    if(v.contact)desc.push("Contact: "+v.contact);
+    list.push({type:"vendor",cat:v.cat||"vendor",id:v.id,title:v.title,date:d,endDate:endDate,start:v.start||"",end:v.end2||"",location:v.location,healerName:v.org,description:desc.join("\n"),seriesNote:v.seriesNote||"",vendorUrl:v.vendorUrl||"",vendorLabel:v.vendorLabel||"",vendorUrl2:v.vendorUrl2||"",vendorLabel2:v.vendorLabel2||"",siteUrl:v.siteUrl||"",tentative:!!v.tentative});
   });
   return list.sort(function(a,b){return (a.date+(a.start||"")).localeCompare(b.date+(b.start||""));});
+}
+function evSetCat(k){
+  EV_CAT=(k&&EV_CAT!==k)?k:null;EV_DAY=null;
+  try{var u=new URL(location.href);u.searchParams.set("page","events");if(EV_CAT)u.searchParams.set("type",EV_CAT);else u.searchParams.delete("type");history.replaceState(null,"",u.toString());}catch(e){}
+  renderEvents();
+}
+function evCopyLink(){
+  var u=location.origin+"/?page=events"+(EV_CAT?"&type="+EV_CAT:"");
+  var done=function(){var b=document.getElementById("ev-copy");if(b){b.textContent="Link copied!";setTimeout(function(){if(b)b.textContent="Copy link to this view";},2000);}};
+  try{navigator.clipboard.writeText(u).then(done,function(){prompt("Copy this link:",u);});}catch(e){prompt("Copy this link:",u);}
+}
+function evRange(e){
+  if(!e.endDate||e.endDate===e.date)return "";
+  var a=new Date(e.date+"T12:00:00"),b=new Date(e.endDate+"T12:00:00");
+  var m=function(x){return x.toLocaleDateString("en-US",{month:"short"});};
+  return m(a)+" "+a.getDate()+"–"+(m(a)===m(b)?"":m(b)+" ")+b.getDate();
 }
 function evTime(t){if(!t)return "";var p=t.split(":");var h=+p[0],m=p[1];return ((h%12)||12)+(m!=="00"?":"+m:"")+(h<12?"am":"pm");}
 function evDayLabel(d){return new Date(d+"T12:00:00").toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric"});}
@@ -2297,7 +2339,8 @@ function evPickDay(d){EV_DAY=EV_DAY===d?null:d;renderEvents();}
 
 function renderEvents(){
   var el=document.getElementById("events-body");if(!el)return;
-  var all=evAll(),today=new Date().toISOString().slice(0,10);
+  var everything=evAll(),today=new Date().toISOString().slice(0,10);
+  var all=EV_CAT?everything.filter(function(e){return e.cat===EV_CAT;}):everything;
   if(!EV_MONTH)EV_MONTH=(all[0]?all[0].date:today).slice(0,7);
   var byDay={};all.forEach(function(e){(byDay[e.date]=byDay[e.date]||[]).push(e);});
   // month grid
@@ -2305,27 +2348,43 @@ function renderEvents(){
   var cells="";for(var i=0;i<startDow;i++)cells+='<div></div>';
   for(var d=1;d<=days;d++){
     var ds=EV_MONTH+"-"+("0"+d).slice(-2),has=byDay[ds],past=ds<today,sel=EV_DAY===ds;
-    cells+='<button type="button" '+(has?'onclick="evPickDay(\''+ds+'\')"':'disabled')+' style="aspect-ratio:1;border-radius:10px;border:'+(sel?'2px solid #6B4699':'1px solid rgba(107,70,153,.12)')+';background:'+(has?'#F3E6C8':'#fff')+';color:'+(past?'#C9BFD8':'#2A1F3D')+';font-family:Georgia,serif;font-size:14px;cursor:'+(has?'pointer':'default')+';position:relative;padding:0">'+d+(has?'<span style="position:absolute;bottom:4px;left:50%;transform:translateX(-50%);width:6px;height:6px;border-radius:50%;background:#C9922A"></span>':'')+'</button>';
+    cells+='<button type="button" '+(has?'onclick="evPickDay(\''+ds+'\')"':'disabled')+' style="aspect-ratio:1;border-radius:10px;border:'+(sel?'2px solid #6B4699':'1px solid rgba(107,70,153,.12)')+';background:'+(has?'#F3E6C8':'#fff')+';color:'+(past?'#C9BFD8':'#2A1F3D')+';font-family:Georgia,serif;font-size:14px;cursor:'+(has?'pointer':'default')+';position:relative;padding:0">'+d+(has?'<span style="position:absolute;bottom:4px;left:0;right:0;display:flex;justify-content:center;gap:2px">'+EV_CATS.filter(function(c){return has.some(function(e){return e.cat===c.k;});}).map(function(c){return '<span style="width:6px;height:6px;border-radius:50%;background:'+c.color+'"></span>';}).join("")+'</span>':'')+'</button>';
   }
   var monthName=first.toLocaleDateString("en-US",{month:"long",year:"numeric"});
   var grid='<div class="card" style="margin-bottom:18px;max-width:420px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><button class="btn btn-ghost" style="padding:4px 12px" onclick="evMonthShift(-1)" aria-label="Previous month">‹</button><div style="font-size:16px;color:#2A1F3D">'+monthName+'</div><button class="btn btn-ghost" style="padding:4px 12px" onclick="evMonthShift(1)" aria-label="Next month">›</button></div><div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;font-size:11px;color:#A990C9;text-align:center;margin-bottom:4px">'+["S","M","T","W","T","F","S"].map(function(x){return '<div>'+x+'</div>';}).join("")+'</div><div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px">'+cells+'</div>'+(EV_DAY?'<button class="btn btn-ghost full-width" style="margin-top:10px;font-size:12px" onclick="evPickDay(\''+EV_DAY+'\')">Show all upcoming events</button>':'')+'</div>';
   var shown=EV_DAY?(byDay[EV_DAY]||[]):all;
   var list;
-  if(!all.length)list=emptyCard("No upcoming events yet. Practitioners, share your free gatherings from your dashboard's Events tab!");
+  if(!all.length)list=emptyCard(EV_CAT?"No upcoming events in this group yet. Tap another color to see more.":"No upcoming events yet. Practitioners, share your free gatherings from your dashboard's Events tab!");
   else{
     var groups={},order=[];shown.forEach(function(e){if(!groups[e.date]){groups[e.date]=[];order.push(e.date);}groups[e.date].push(e);});
     list=order.map(function(day){return '<div class="section-title" style="margin-top:6px">'+evDayLabel(day).toUpperCase()+'</div>'+groups[day].map(evCard).join("");}).join("");
   }
-  el.innerHTML='<div style="display:flex;gap:22px;flex-wrap:wrap;align-items:flex-start"><div style="flex:0 1 380px;min-width:260px">'+grid+'</div><div style="flex:1 1 360px;min-width:0">'+list+'</div></div>';
+  var tabs='<div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px"><button type="button" onclick="evSetCat(null)" style="border-radius:20px;padding:7px 14px;font-size:13px;cursor:pointer;font-family:inherit;border:1px solid #6B4699;background:'+(EV_CAT?'#fff':'#6B4699')+';color:'+(EV_CAT?'#6B4699':'#fff')+'">All events ('+everything.length+')</button>'+EV_CATS.map(function(c){var on=EV_CAT===c.k,n=everything.filter(function(e){return e.cat===c.k;}).length;return '<button type="button" onclick="evSetCat(\''+c.k+'\')" style="border-radius:20px;padding:7px 14px;font-size:13px;cursor:pointer;font-family:inherit;display:inline-flex;align-items:center;gap:7px;border:1px solid '+c.color+';background:'+(on?c.color:'#fff')+';color:'+(on?'#fff':'#2A1F3D')+'"><span style="width:10px;height:10px;border-radius:50%;background:'+(on?'#fff':c.color)+'"></span>'+c.label+' ('+n+')</button>';}).join("")+'</div><div style="font-size:12px;margin-bottom:16px"><span class="text-soft">Each color has its own link to share. </span><span id="ev-copy" class="text-purple" style="cursor:pointer" onclick="evCopyLink()">Copy link to this view</span></div>';
+  el.innerHTML=tabs+'<div style="display:flex;gap:22px;flex-wrap:wrap;align-items:flex-start"><div style="flex:0 1 380px;min-width:260px">'+grid+'</div><div style="flex:1 1 360px;min-width:0">'+list+'</div></div>';
 }
 function evCard(e){
+  var ci=evCatInfo(e.cat);
   var time=e.start?evTime(e.start)+(e.end?"–"+evTime(e.end):""):"";
+  var range=evRange(e);
+  var pill='<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px"><span style="display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:bold;letter-spacing:.05em;color:'+ci.color+'"><span style="width:9px;height:9px;border-radius:50%;background:'+ci.color+'"></span>'+ci.short+'</span>'+(e.tentative?'<span style="font-size:11px;font-weight:bold;letter-spacing:.05em;color:#8A6D3B;background:#F3E6C8;border-radius:10px;padding:1px 8px">TENTATIVE DATE</span>':'')+'</div>';
   var spots=e.type==="healer"&&e.spots?(e.spotsLeft>0?'<span class="badge-open">'+e.spotsLeft+' spot'+(e.spotsLeft===1?'':'s')+' left</span>':'<span class="badge-busy">Full</span>'):"";
-  var action="";
-  if(e.type==="healer")action=(e.spots&&e.spotsLeft<=0)?'':'<button class="btn btn-gold" onclick="openRsvp(\''+e.id+'\')">Save my spot</button>';
-  else{var su=safeUrl(e.signupUrl);action=su?'<a class="btn btn-gold" href="'+escHtml(su)+'" target="_blank" rel="noopener" style="text-decoration:none">'+(e.type==="partner"?(e.paid?'Details &amp; tickets':'Event details'):'Sign up')+'</a>':'';}
-  var host=e.type==="healer"?'<span style="cursor:pointer;color:#6B4699;display:inline-flex;align-items:center;gap:6px;vertical-align:middle" onclick="openBooking(\''+e.healerId+'\')">'+avatarHtml(e,22)+escHtml(e.healerName)+'</span>':'<span style="color:#6B4699">'+escHtml(e.type==="partner"?e.healerName:"REAL Holistic Network")+'</span>';
-  return '<div class="card" style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-start"><div style="flex:1;min-width:180px"><div style="font-size:12px;color:#C9922A;font-weight:bold;letter-spacing:.05em">'+(time?escHtml(time)+' · ':'')+(e.type==="partner"&&e.paid?"PAID"+(e.price?" · "+escHtml(e.price):""):"FREE")+'</div><div style="font-weight:bold;font-size:17px;color:#2A1F3D;margin:3px 0">'+escHtml(e.title)+'</div><div class="text-soft" style="font-size:13px">Hosted by '+host+'</div><div style="font-size:13px;color:#2A1F3D;margin-top:4px">'+ico('pin',14)+' '+escHtml(e.location||"")+'</div></div>'+spots+'</div>'+(e.description?'<div class="text-soft" style="font-size:14px;line-height:1.6;margin:10px 0">'+nl2br(e.description)+'</div>':'<div style="height:10px"></div>')+(e.type==="partner"&&e.paid?'<div class="text-soft" style="font-size:12px;line-height:1.5;margin-bottom:10px">Paid event. Details, tickets and payment are handled by the host, not REAL Holistic Network.</div>':'')+action+'</div>';
+  var action="",topLine;
+  if(e.type==="vendor"){
+    var btns=[],vu=safeUrl(e.vendorUrl),vu2=safeUrl(e.vendorUrl2),wu=safeUrl(e.siteUrl);
+    if(vu)btns.push('<a class="btn btn-gold" href="'+escHtml(vu)+'" target="_blank" rel="noopener" style="text-decoration:none">'+escHtml(e.vendorLabel||"Vendor application")+'</a>');
+    if(vu2)btns.push('<a class="btn btn-gold" href="'+escHtml(vu2)+'" target="_blank" rel="noopener" style="text-decoration:none">'+escHtml(e.vendorLabel2||"Second application")+'</a>');
+    if(wu)btns.push('<a class="btn '+(vu?'btn-ghost':'btn-gold')+'" href="'+escHtml(wu)+'" target="_blank" rel="noopener" style="text-decoration:none">'+(vu?'Event website':(e.seriesNote?'Full schedule &amp; vendor info':'Event website &amp; vendor info'))+'</a>');
+    action='<div style="display:flex;flex-wrap:wrap;gap:8px">'+btns.join("")+'</div>';
+    topLine=[range,time].filter(Boolean).join(" · ");
+  }else{
+    if(e.type==="healer")action=(e.spots&&e.spotsLeft<=0)?'':'<button class="btn btn-gold" onclick="openRsvp(\''+e.id+'\')">Save my spot</button>';
+    else{var su=safeUrl(e.signupUrl);action=su?'<a class="btn btn-gold" href="'+escHtml(su)+'" target="_blank" rel="noopener" style="text-decoration:none">'+(e.type==="partner"?(e.paid?'Details &amp; tickets':'Event details'):'Sign up')+'</a>':'';}
+    topLine=(time?escHtml(time)+' · ':'')+(e.type==="partner"&&e.paid?"PAID"+(e.price?" · "+escHtml(e.price):""):"FREE");
+  }
+  var host=e.type==="healer"?'<span style="cursor:pointer;color:#6B4699;display:inline-flex;align-items:center;gap:6px;vertical-align:middle" onclick="openBooking(\''+e.healerId+'\')">'+avatarHtml(e,22)+escHtml(e.healerName)+'</span>':'<span style="color:#6B4699">'+escHtml(e.type==="rhn"?"REAL Holistic Network":e.healerName)+'</span>';
+  var series=e.seriesNote?'<div style="font-size:13px;color:#2A1F3D;margin-top:4px">'+ico('calendar',14)+' '+escHtml(e.seriesNote)+'</div>':'';
+  var foot=e.type==="vendor"?'<div class="text-soft" style="font-size:12px;line-height:1.5;margin-bottom:10px">Listed for vendors and practitioners. Booth fees, applications and tickets are handled by the organizer, not REAL Holistic Network. Please check the organizer\'s website before you apply.</div>':(e.type==="partner"&&e.paid?'<div class="text-soft" style="font-size:12px;line-height:1.5;margin-bottom:10px">Paid event. Details, tickets and payment are handled by the host, not REAL Holistic Network.</div>':'');
+  return '<div class="card" style="margin-bottom:12px;border-left:4px solid '+ci.color+'">'+pill+'<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-start"><div style="flex:1;min-width:180px">'+(topLine?'<div style="font-size:12px;color:#C9922A;font-weight:bold;letter-spacing:.05em">'+topLine+'</div>':'')+'<div style="font-weight:bold;font-size:17px;color:#2A1F3D;margin:3px 0">'+escHtml(e.title)+'</div><div class="text-soft" style="font-size:13px">'+(e.type==="vendor"?'Organized by ':'Hosted by ')+host+'</div><div style="font-size:13px;color:#2A1F3D;margin-top:4px">'+ico('pin',14)+' '+escHtml(e.location||"")+'</div>'+series+'</div>'+spots+'</div>'+(e.description?'<div class="text-soft" style="font-size:14px;line-height:1.6;margin:10px 0">'+nl2br(e.description)+'</div>':'<div style="height:10px"></div>')+foot+action+'</div>';
 }
 
 // ---------------- visitor saves a spot ----------------
@@ -2428,6 +2487,7 @@ function renderAdminEvents(){
     +'<div class="field"><label>WHERE</label><input id="ae-loc" maxlength="200" placeholder="e.g. Indian Lake, South Kingstown, RI"></div>'
     +'<div class="field"><label>ABOUT (optional, no links here)</label><textarea id="ae-desc" rows="3" maxlength="3000"></textarea></div>'
     +'<div class="field"><label>SIGN-UP OR TICKET LINK</label><input id="ae-url" type="url" placeholder="https://..."></div>'
+    +'<div class="field"><label>CALENDAR COLOR</label><select id="ae-cat"><option value="practitioner">Purple: practitioner event</option><option value="vendor">Gold: vendor fair or expo</option><option value="school">Green: school or training</option><option value="shop" selected>Rose: shop or studio event</option></select></div>'
     +'<label style="display:flex;gap:8px;align-items:center;font-size:13px;margin-bottom:12px;cursor:pointer"><input type="checkbox" id="ae-paid" checked style="width:auto;accent-color:#6B4699">This is a paid event</label>'
     +'<button class="btn btn-purple full-width" id="ae-btn" onclick="admAddEvent()">Add to calendar</button></div>';
   el.innerHTML=addForm+(pending.length?'<div style="font-size:13px;color:#C9922A;font-weight:bold;margin-bottom:6px">⏳ WAITING FOR YOUR APPROVAL ('+pending.length+')</div>'+pending.map(function(e){return card(e,true);}).join(""):'<div class="text-soft" style="font-size:13px;margin-bottom:10px">No events waiting for approval.</div>')+(live.length?'<div style="font-size:13px;color:#6B4699;font-weight:bold;margin:14px 0 6px">LIVE ON THE CALENDAR ('+live.length+')</div>'+live.map(function(e){return card(e,false);}).join(""):'');
@@ -2435,7 +2495,7 @@ function renderAdminEvents(){
 async function admAddEvent(){
   var g=function(id){return document.getElementById(id).value.trim();};
   var btn=document.getElementById("ae-btn");btn.disabled=true;
-  var ok=await adminCall({action:"eventAdd",event:{title:g("ae-title"),host:g("ae-host"),date:g("ae-date"),start:g("ae-start"),end:g("ae-end"),location:g("ae-loc"),description:g("ae-desc"),signupUrl:g("ae-url"),paid:document.getElementById("ae-paid").checked}});
+  var ok=await adminCall({action:"eventAdd",event:{title:g("ae-title"),host:g("ae-host"),date:g("ae-date"),start:g("ae-start"),end:g("ae-end"),location:g("ae-loc"),description:g("ae-desc"),signupUrl:g("ae-url"),cat:g("ae-cat"),paid:document.getElementById("ae-paid").checked}});
   btn.disabled=false;
   if(ok){toast("Added ✓ It's live on the calendar","#4A9B8E");renderAdmin();refreshPublic();}
 }

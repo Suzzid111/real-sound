@@ -71,7 +71,7 @@ export default async function handler(req, res) {
       const now = new Date().toISOString();
       const ev = Object.assign(old || { id: 'ev' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), healerId: '', healerAvatar: '', rsvps: [], createdAt: now, shopId: shop.id },
         c.event, {
-          healerName: shop.name, kind: 'partner', paid, price: paid ? price : '', proofUrl,
+          healerName: shop.name, kind: 'partner', hostKind: shop.kind || 'shop', paid, price: paid ? price : '', proofUrl,
           // the button people tap on the calendar: tickets for paid events, the event page for free ones
           signupUrl: paid ? ticketUrl : proofUrl, ticketUrl: paid ? ticketUrl : '',
           status: 'pending', declineReason: '', updatedAt: now
