@@ -17,6 +17,10 @@
       "destination": "/index.html"
     },
     {
+      "source": "/schools",
+      "destination": "/index.html"
+    },
+    {
       "source": "/partner",
       "destination": "/index.html"
     },

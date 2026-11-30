@@ -11,6 +11,7 @@
 <meta property="og:title" content="REAL Holistic Network">
 <meta property="og:description" content="Your REAL connection to holistic wellness. Find and book holistic practitioners: Reiki, sound healing, breathwork, meditation and more.">
 <script src="/shops-data.js"></script>
+<script src="/schools-data.js"></script>
 <script src="https://js.stripe.com/v3/" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
 <script>(function(){emailjs.init({publicKey:"2iDmkgKIVLziQiw1Y"});})();</script>
@@ -188,6 +189,7 @@ input[type=date],input[type=time]{min-width:0;max-width:100%;box-sizing:border-b
     <button class="nav-btn" id="nav-find" onclick="showPage('find')">Find a Practitioner</button>
     <button class="nav-btn" id="nav-events" onclick="showPage('events')">Events</button>
     <button class="nav-btn" id="nav-shops" onclick="showPage('shops')">Shops</button>
+    <button class="nav-btn" id="nav-schools" onclick="showPage('schools')">Schools &amp; Training</button>
     <button class="nav-btn" id="nav-learn" onclick="showPage('learn')">Learn</button>
     <button class="nav-btn" id="nav-gifts" onclick="showPage('gifts')">Gift Certificates</button>
     <button class="nav-btn" id="nav-mybookings" onclick="showPage('mybookings')">My Bookings</button>
@@ -277,6 +279,22 @@ input[type=date],input[type=time]{min-width:0;max-width:100%;box-sizing:border-b
   <div class="healer-grid" id="shop-list"></div>
   <p class="text-soft" style="font-size:12px;margin-top:18px;line-height:1.6">See a shop we're missing? Email <a href="mailto:bookings.realsound@gmail.com" style="color:#6B4699">bookings.realsound@gmail.com</a> and we'll add it free. Please call ahead to check hours.</p>
   <div class="card card-gold" style="margin-top:14px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><div style="flex:1;min-width:200px"><div style="font-weight:bold;color:#2A1F3D">Own a holistic shop, studio or school?</div><div class="text-soft" style="font-size:13px;line-height:1.6">Become a free Community Partner and share your events with our community.</div></div><button class="btn btn-purple" onclick="openShopPartner('register')">Community Partner sign-up</button></div>
+</div>
+</div>
+
+<!-- SCHOOLS -->
+<div id="page-schools" class="page">
+<div class="wrap">
+  <h2 style="font-weight:normal;font-size:24px;margin-bottom:6px;color:#2A1F3D">Holistic Schools &amp; Training</h2>
+  <p class="text-soft" style="margin-bottom:16px;font-size:14px;line-height:1.7">Want to become a practitioner? Find schools and teachers offering Reiki, sound healing, herbalism, yoga teacher training and more. Search by name, town or what you want to learn, or enter a ZIP code to see the closest ones.</p>
+  <div class="zip-search">
+    <input id="school-q" placeholder="Name, town, ZIP or what you want to learn" maxlength="60" type="search" aria-label="Search schools by name, town, ZIP code or what they teach" oninput="liveSchoolSearch()" onkeydown="if(event.key==='Enter')searchSchools()"/>
+    <button class="zbtn" onclick="searchSchools()">Search</button>
+    <button class="zclear" onclick="clearSchools()">Clear</button>
+  </div>
+  <div id="school-msg" style="font-size:12px;color:#A990C9;margin-bottom:10px;display:none"></div>
+  <div class="healer-grid" id="school-list"></div>
+  <p class="text-soft" style="font-size:12px;margin-top:18px;line-height:1.6">Is this your school? To update or remove your listing, or to tell us about a school we're missing, email <a href="mailto:bookings.realsound@gmail.com" style="color:#6B4699">bookings.realsound@gmail.com</a>. Please contact each school directly for class dates and prices.</p>
 </div>
 </div>
 
@@ -622,6 +640,7 @@ async function loadFromServer(){
   checkJoinLink();
   checkNewsletterLink();
   checkShopPartnerLink();
+  checkSchoolsLink();
 }
 // Direct sign-up link: realholisticnetwork.com/join (or /?page=join) opens the Join page
 function checkJoinLink(){
@@ -693,6 +712,7 @@ function showPage(p){
   if(p==="mybookings")renderMyBookingsPage();
   if(p==="events")renderEvents();
   if(p==="shops")renderShops();
+  if(p==="schools")renderSchools();
   if(p==="workplace")renderWorkplace();
   if(p==="join")renderJoinPills();
   if(p==="login")renderLogin();
@@ -796,6 +816,58 @@ function renderShops(){
       +'<div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:4px">'+tel+site+'<a href="https://www.google.com/maps/search/?api=1&query='+mapQ+'" target="_blank" rel="noopener" style="color:#6B4699;font-size:13px">Directions ↗</a></div>'
       +'</div>';
   }).join("");
+}
+
+// ---------- Holistic schools & training directory (listing only) ----------
+var schoolText="",schoolZip="",schoolOrigin=null;
+function searchSchools(){
+  var z=document.getElementById("school-q").value.trim();
+  if(!z){clearSchools();return;}
+  if(!/^\d/.test(z)){schoolZip="";schoolOrigin=null;schoolText=z.toLowerCase();renderSchools();return;}
+  if(!/^\d{5}$/.test(z)){toast("Please enter a 5-digit ZIP code","#C4727A");return;}
+  schoolText="";
+  var msg=document.getElementById("school-msg");msg.style.display="block";msg.textContent="Looking up ZIP "+z+"\u2026";
+  zipToPlace(z).then(function(o){schoolZip=z;schoolOrigin=o;renderSchools();})
+  .catch(function(e){schoolZip="";schoolOrigin=null;renderSchools();msg.style.display="block";msg.textContent=e.message==="notfound"?"We couldn't find ZIP "+z+". Please check it and try again.":"ZIP search isn't working right now. Here are all our schools.";});
+}
+function liveSchoolSearch(){
+  var z=document.getElementById("school-q").value.trim();
+  if(/^\d/.test(z))return;
+  schoolText=z.toLowerCase();schoolZip="";schoolOrigin=null;renderSchools();
+}
+function clearSchools(){schoolText="";schoolZip="";schoolOrigin=null;var q=document.getElementById("school-q");if(q)q.value="";renderSchools();}
+function renderSchools(){
+  var all=(typeof SCHOOLS!=="undefined"?SCHOOLS:[]);
+  var list=all.map(function(s){var c={};for(var k in s)c[k]=s[k];c.mi=schoolOrigin?milesBetween(schoolOrigin.lat,schoolOrigin.lng,s.lat,s.lng):null;return c;});
+  var total=list.length,near=0;
+  if(schoolOrigin){list.sort(function(a,b){return a.mi-b.mi;});near=list.filter(function(s){return s.mi<=30;}).length;list=list.slice(0,Math.max(near,5));}
+  else list.sort(function(a,b){return a.state.localeCompare(b.state)||a.town.localeCompare(b.town)||a.name.localeCompare(b.name);});
+  if(schoolText){var words=schoolText.split(/[\s,]+/).filter(Boolean);list=list.filter(function(s){var hay=(s.name+" "+s.town+" "+s.state+" "+(s.address||"")+" "+s.teaches+" "+(s.tags||[]).join(" ")).toLowerCase();return words.every(function(w){return hay.indexOf(w)>-1;});});}
+  var msg=document.getElementById("school-msg");
+  if(schoolOrigin){msg.style.display="block";msg.textContent=(near?near+" school"+(near>1?"s":"")+" within 30 miles of "+schoolZip+" ("+schoolOrigin.label+"). ":"No schools within 30 miles of "+schoolZip+" yet, so here are the closest. ")+"Distances are approximate. Clear the search to see all "+total+".";}
+  else if(schoolText){msg.style.display="block";msg.textContent=list.length?list.length+" school"+(list.length>1?"s":"")+" matching \u201c"+schoolText+"\u201d. Clear the search to see all "+total+".":"No schools match \u201c"+schoolText+"\u201d yet. We're adding more every week.";}
+  else msg.style.display="none";
+  document.getElementById("school-list").innerHTML=list.map(function(s){
+    var site=s.website?'<a href="https://'+escHtml(s.website)+'" target="_blank" rel="noopener" style="color:#6B4699;font-size:13px">Website \u2197</a>':'';
+    var tel=s.phone?'<a href="tel:'+escHtml(s.phone.replace(/[^\d]/g,"").slice(0,10))+'" style="color:#6B4699;font-size:13px">'+ico('phone',14)+' '+escHtml(s.phone)+'</a>':'';
+    var mapQ=encodeURIComponent(s.address||(s.name+", "+s.town.replace(/\s*\(.*\)/,"")+", "+s.state));
+    var tags=(s.tags||[]).map(function(t){return '<span class="mod-tag">'+escHtml(t)+'</span>';}).join("");
+    return '<div class="card" style="display:flex;flex-direction:column;gap:6px">'
+      +(s.mi!=null?'<div style="font-size:11px;letter-spacing:.12em;color:#C9922A;font-weight:bold">ABOUT '+(s.mi<1?'1':Math.round(s.mi))+' MILE'+(Math.round(s.mi)>1?'S':'')+' AWAY</div>':'')
+      +'<div style="font-weight:bold;font-size:17px;color:#2A1F3D">'+escHtml(s.name)+'</div>'
+      +'<div style="font-size:13px;color:#6B4699">'+ico('pin',14)+' '+escHtml(s.address||(s.town+", "+s.state))+'</div>'
+      +(tags?'<div class="mod-tags">'+tags+'</div>':'')
+      +'<div class="text-soft" style="font-size:13px;line-height:1.6">'+escHtml(s.teaches)+'</div>'
+      +(s.format?'<div style="font-size:12px;color:#4A3F5C"><strong>Format:</strong> '+escHtml(s.format)+'</div>':'')
+      +'<div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:4px">'+tel+site+'<a href="https://www.google.com/maps/search/?api=1&query='+mapQ+'" target="_blank" rel="noopener" style="color:#6B4699;font-size:13px">Directions \u2197</a></div>'
+      +'</div>';
+  }).join("");
+}
+// Direct link: realholisticnetwork.com/schools opens the Schools & Training page
+function checkSchoolsLink(){
+  var path=location.pathname.replace(/\/+$/,"").toLowerCase();
+  if(path!=="/schools"&&!/[?&]page=schools\b/i.test(location.search))return;
+  showPage("schools");window.scrollTo(0,0);
 }
 
 function renderHome(){
