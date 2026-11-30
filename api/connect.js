@@ -20,8 +20,16 @@ export default async function handler(req, res) {
     let c = connectOf(p);
 
     if (body.action === 'start') {
+      // The practitioner's country decides which kind of Stripe account they get
+      // (a U.S. account needs a U.S. SSN and bank; a New Zealand one needs a NZ bank, etc.).
+      const country = /^[A-Z]{2}$/.test(String(body.country || '')) ? body.country : 'US';
+      // Started with the wrong country and not finished yet? Start over with the right one.
+      if (c && c.id && !c.charges && (c.country || 'US') !== country) {
+        await logNote(`💳 ${p.name} restarted Stripe setup for ${country} (was ${c.country || 'US'})`);
+        c = null;
+      }
       if (!c || !c.id) {
-        const acct = await stripe().accounts.create({
+        const make = caps => stripe().accounts.create({
           // Healers get their own full Stripe dashboard, pay Stripe's card fee from
           // their share, and Stripe handles fraud losses. No cost to the platform.
           controller: {
@@ -30,13 +38,26 @@ export default async function handler(req, res) {
             losses: { payments: 'stripe' },
             requirement_collection: 'stripe'
           },
-          country: 'US',
+          country,
           email: p.email,
-          capabilities: { card_payments: { requested: true }, transfers: { requested: true } },
+          capabilities: caps,
           business_profile: { product_description: 'Holistic healing sessions booked through REAL Holistic Network' },
           metadata: { healerId: p.id, healerName: p.name }
         });
-        c = p.connect[mode] = { id: acct.id, charges: false, payouts: false, details: false, createdAt: new Date().toISOString() };
+        let acct;
+        try {
+          acct = await make({ card_payments: { requested: true }, transfers: { requested: true } });
+        } catch (e) {
+          if (country === 'US') throw e;
+          // Outside the U.S. clients pay straight into the practitioner's own account,
+          // so card payments alone is enough.
+          try { acct = await make({ card_payments: { requested: true } }); }
+          catch (e2) {
+            await logNote(`⚠️ Stripe couldn't open a ${country} account for ${p.name}: ${e2.message}`);
+            return res.json({ ok: false, error: `Sorry, Stripe can't open an account for your country through REAL Holistic Network yet. We've been notified and will be in touch.` });
+          }
+        }
+        c = p.connect[mode] = { id: acct.id, country, charges: false, payouts: false, details: false, createdAt: new Date().toISOString() };
         await saveHealers(P);
         await logNote(`💳 ${p.name} started connecting Stripe${mode === 'test' ? ' (sandbox)' : ''}`);
       }
