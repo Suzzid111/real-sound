@@ -117,6 +117,12 @@ export default async function handler(req, res) {
         p.payTermsAcceptedAt = new Date().toISOString();
         await logNote(`✅ ${p.name} acknowledged the payment terms`);
       }
+      if (f.termsNoticeSeen) {
+        // An "your terms got better" notice was seen. This is NOT a new signature:
+        // their original agreement (payTermsVersion / payTermsAcceptedAt) stays as is.
+        p.termsNoticeSeen = str(f.termsNoticeSeen, 40);
+        p.termsNoticeSeenAt = new Date().toISOString();
+      }
       if (f.newPassword !== undefined) {
         if (String(f.newPassword).length < 6) return res.json({ ok: false, error: 'New password must be at least 6 characters' });
         if (!p.mustChangePassword && !checkPassword(f.currentPassword, p.pwHash)) return res.json({ ok: false, error: 'Current password is not correct' });

@@ -1024,7 +1024,7 @@ async function doLogin(){
   AUTH_TOKEN=j.token;curUser=j.healer;MYB=j.bookings||[];
   err.style.display="none";document.getElementById("p-password").value="";renderLogin();
   api("/api/healer",{action:"me"},AUTH_TOKEN).then(function(m){if(m.ok){MYB=m.bookings||MYB;MYREVIEWS=m.reviews||[];MYEVENTS=m.events||[];}});
-  if(needsPayTerms(curUser))showPayTermsGate();else if(curUser.mustChangePassword)showChangePwGate();
+  if(needsPayTerms(curUser))showPayTermsGate();else if(needsTermsNotice(curUser))showTermsNotice();else if(curUser.mustChangePassword)showChangePwGate();
 }
 
 function doLogout(){if(AUTH_TOKEN)api("/api/auth",{action:"logout"},AUTH_TOKEN);AUTH_TOKEN=null;curUser=null;MYB=[];renderLogin();}
@@ -1124,7 +1124,7 @@ async function checkConnectReturn(){
   api("/api/healer",{action:"me"},AUTH_TOKEN).then(function(x){if(x.ok){MYB=x.bookings||MYB;MYREVIEWS=x.reviews||[];MYEVENTS=x.events||[];}});
   var ok=curUser.payStatus&&curUser.payStatus.charges;
   toast(ok?"Stripe is connected! You're all set to get paid ✓":"Thanks! Stripe may need a little more time or information. See the box at the top.",ok?"#4A9B8E":"#C9922A");
-  if(needsPayTerms(curUser))showPayTermsGate();else if(curUser.mustChangePassword)showChangePwGate();
+  if(needsPayTerms(curUser))showPayTermsGate();else if(needsTermsNotice(curUser))showTermsNotice();else if(curUser.mustChangePassword)showChangePwGate();
 }
 
 function renderOverview(){
@@ -1742,7 +1742,21 @@ var PAY_TERMS_FEE_LINE='<li>Clients pay your listed price, with nothing added on
   +'<li><strong>Clients we bring you: 15% commission.</strong> You keep 85% of those bookings (minus Stripe\'s card fee).</li>'
   +'<li><strong>Membership:</strong> Founding 50 pay a $0 membership fee for their first year. After that, choose the Free plan ($0/month, same commissions as above) or Premium ($29.99/month, 0% commission on every booking).</li>';
 
-function needsPayTerms(p){return p&&p.payTermsVersion!==PAY_TERMS_VERSION;}
+// Only healers who have NEVER agreed must agree. Anyone who agreed before keeps their agreement.
+function needsPayTerms(p){return !!(p&&!p.payTermsAcceptedAt&&!p.payTermsVersion);}
+// Healers who agreed to an older version get a friendly one-time "good news" notice (no signature, nothing blocked).
+function needsTermsNotice(p){return !!(p&&!needsPayTerms(p)&&p.payTermsVersion!==PAY_TERMS_VERSION&&p.termsNoticeSeen!==PAY_TERMS_VERSION);}
+function showTermsNotice(){
+  var o=document.getElementById("termsnotice-overlay");
+  if(!o){o=document.createElement("div");o.id="termsnotice-overlay";o.style.cssText="position:fixed;inset:0;background:rgba(42,31,61,.55);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px;overflow-y:auto";document.body.appendChild(o);}
+  o.innerHTML='<div class="card card-gold" style="max-width:520px;width:100%;max-height:90vh;overflow-y:auto;background:#fff"><div style="font-weight:bold;color:#6B4699;font-size:18px;margin-bottom:8px">Good news: your terms got better</div><div class="text-soft" style="font-size:13px;line-height:1.6;margin-bottom:12px">You don\'t need to sign anything again. Your agreement stays in place. We just improved it for you:</div><ul style="margin:0 0 12px 18px;padding:0;font-size:13px;line-height:1.7;color:#4A3F5C">'+PAY_TERMS_FEE_LINE+'</ul><button class="btn btn-purple full-width" onclick="closeTermsNotice()">OK, got it</button></div>';
+  o.style.display="flex";
+}
+async function closeTermsNotice(){
+  document.getElementById("termsnotice-overlay").style.display="none";
+  await healerSave({termsNoticeSeen:PAY_TERMS_VERSION});
+  if(curUser&&curUser.mustChangePassword)showChangePwGate();
+}
 function showPayTermsGate(){
   var o=document.getElementById("payterms-overlay");
   if(!o){o=document.createElement("div");o.id="payterms-overlay";o.style.cssText="position:fixed;inset:0;background:rgba(42,31,61,.55);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px;overflow-y:auto";document.body.appendChild(o);}
@@ -1783,7 +1797,7 @@ function checkResetLink(){
     if(!j.ok){e.textContent=j.error;return;}
     o.remove();AUTH_TOKEN=j.token;curUser=j.healer;MYB=j.bookings||[];
     showPage("login");toast("Password updated — you're logged in ✓","#4A9B8E");
-    if(needsPayTerms(curUser))showPayTermsGate();
+    if(needsPayTerms(curUser))showPayTermsGate();else if(needsTermsNotice(curUser))showTermsNotice();
   };
 }
 function changePwCard(forced){
@@ -1804,7 +1818,10 @@ function showChangePwGate(){
   o.innerHTML='<div style="max-width:440px;width:100%;background:#fff;border-radius:16px">'+changePwCard(true)+'</div>';o.style.display="flex";
 }
 function payTermsBadge(p){
-  return p.payTermsVersion===PAY_TERMS_VERSION?'<div style="font-size:11px;color:#4A9B8E">✓ Payment terms acknowledged '+new Date(p.payTermsAcceptedAt).toLocaleDateString()+'</div>':'<div style="font-size:11px;color:#C4727A">⚠ Payment terms not acknowledged yet (asked at next login)</div>';
+  if(needsPayTerms(p))return '<div style="font-size:11px;color:#C4727A">⚠ Payment terms not agreed yet (asked at next login)</div>';
+  var when=p.payTermsAcceptedAt?' '+new Date(p.payTermsAcceptedAt).toLocaleDateString():'';
+  var note=p.payTermsVersion===PAY_TERMS_VERSION?'':(p.termsNoticeSeen===PAY_TERMS_VERSION?' · saw the new-terms notice':' · new-terms notice shows at next login');
+  return '<div style="font-size:11px;color:#4A9B8E">✓ Payment terms agreed'+when+note+'</div>';
 }
 </script>
 <script>
