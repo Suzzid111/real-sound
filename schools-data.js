@@ -1,0 +1,11 @@
+// Holistic schools & training directory (listing only — schools can't post here).
+// Edit schools HERE only. lat/lng = town center (distances are approximate).
+// No home addresses: if a school teaches from a home, leave address out (town only).
+var SCHOOLS=[
+ {name:"Connecticut School of Reiki",town:"Avon",state:"CT",address:"35 Anvil Drive, Avon, CT 06001",phone:"860-796-9431",website:"ctschoolofreiki.com",teaches:"Usui Reiki training, all three traditional levels, in small groups or one-on-one",format:"Online, in person or hybrid",tags:["Reiki"],lat:41.8101,lng:-72.8307},
+ {name:"Resonance Healing Arts",town:"Tolland",state:"CT",address:"60 Hartford Turnpike, Tolland, CT 06084",phone:"860-578-2776",website:"resonancehealingarts.com",teaches:"Reiki training, Somatic Reiki and healing intensives",format:"In person",tags:["Reiki","Energy Healing"],lat:41.8715,lng:-72.3687},
+ {name:"Sacred Cocoon Healing",town:"Durham",state:"CT",address:"352 Main St (The Red Barn), Durham, CT 06422",phone:"860-655-5527 (text)",website:"sacred-cocoon.com",teaches:"30-hour Sound Healer certification: singing bowls, gongs, percussion, vocals and Reiki Sound",format:"In person",tags:["Sound Healing","Reiki"],lat:41.4818,lng:-72.6812},
+ {name:"Crystal Music Healing",town:"Southington",state:"CT",address:"92 North Summit St, Southington, CT 06489",phone:"860-830-5841",website:"crystalmusichealing.com",teaches:"Universal White Time gemstone and energy healing practitioner courses, plus sound healing",format:"In person",tags:["Crystal Healing","Energy Healing","Sound Healing"],lat:41.6006,lng:-72.8782},
+ {name:"Sangha Yoga School at Studio Love",town:"Groton",state:"CT",address:"70 Bridge St, Groton, CT 06340",phone:"860-530-4800",website:"studiolovecollective.com/yoga-school",teaches:"Yoga Alliance-registered 200-hour yoga teacher training",format:"Hybrid (in person + Zoom)",tags:["Yoga Teacher Training"],lat:41.3501,lng:-72.0787},
+ {name:"Herbs, Love & Yoga",town:"Sandy Hook (Newtown)",state:"CT",phone:"917-267-8203",website:"herbsloveandyoga.com",teaches:"Herbalist certifications (Levels 1-3), herbal fundamentals and Reiki certification",format:"In person and online",tags:["Herbalism","Reiki"],lat:41.4190,lng:-73.2818}
+];
