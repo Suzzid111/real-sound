@@ -373,6 +373,9 @@ export const currentServices = () => SERVICES;
 // "Art Therapy" is a licensed title in some states, so it is now "Creative Art Healing" (Nov 27, 2026).
 const ADDED_SERVICES = ['Pilates Instructor', 'Tai Chi & Qigong', 'Health & Wellness Coach', 'Psychic & Medium', 'Energy Healing', 'Shamanic Healing', 'EFT / Tapping', 'Aromatherapy', 'Spiritual Coach'];
 const ADDED_SERVICES_KEY = 'services_added_2026_11_27';
+// Dec 1, 2026: Sue asked for Postpartum Doula and Feng Shui (added once; she can remove them from admin).
+const ADDED_SERVICES_2 = ['Postpartum Doula', 'Feng Shui'];
+const ADDED_SERVICES_KEY_2 = 'services_added_2026_12_01';
 const RENAMED_SERVICES = { 'art therapy': 'Creative Art Healing' };
 const renamedService = m => RENAMED_SERVICES[String(m || '').trim().toLowerCase()] || m;
 // The same rename inside text a healer typed (bio, session descriptions). Only what
@@ -392,6 +395,11 @@ export async function loadServices() {
     for (const x of ADDED_SERVICES) if (!SERVICES.some(y => y.toLowerCase() === x.toLowerCase())) SERVICES.push(x);
     await setJSON('services', SERVICES);
     await setJSON(ADDED_SERVICES_KEY, true);
+  }
+  if (!(await getJSON(ADDED_SERVICES_KEY_2, null))) {
+    for (const x of ADDED_SERVICES_2) if (!SERVICES.some(y => y.toLowerCase() === x.toLowerCase())) SERVICES.push(x);
+    await setJSON('services', SERVICES);
+    await setJSON(ADDED_SERVICES_KEY_2, true);
   }
   return SERVICES;
 }
@@ -415,6 +423,8 @@ const SERVICE_MATCH = [
   [/tai\s*chi|qi\s*gong|chi\s*kung/i, 'Tai Chi & Qigong'],
   [/yoga/i, 'Yoga Instructor'],
   [/hypno/i, 'Hypnotherapy'],
+  [/postpartum|post-partum/i, 'Postpartum Doula'],
+  [/feng\s*shui/i, 'Feng Shui'],
   [/psychic|medium/i, 'Psychic & Medium'],
   [/shaman/i, 'Shamanic Healing'],
   [/\beft\b|tapping/i, 'EFT / Tapping'],

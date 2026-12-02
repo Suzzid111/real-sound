@@ -599,7 +599,7 @@ function blockedFieldsCheck(fields){
 }
 
 var VENUES=["All","Yoga Studios","Martial Arts Studios","Corporate","Retreats","Nursing Homes","Private Events","Hotels & Spas"];
-var SVC_ICONS={"Sound Bath & Gong Bath":"🎵","Reiki & Crystal Healing":"🙌","Breathwork":"🌬️","Meditation":"🕉️","Creative Art Healing":"🎨","Art Therapy":"🎨","Herbalist":"🌿","Life Coach":"✨","Astrology & Birth Charts":"🌙","Tarot":"🔮","Hypnotherapy":"🌀","Childbirth Education":"🤰","Birth Doula":"👶","Death Doula":"🕊️","Ayurvedic Wellness Coach":"🪷","Yoga Instructor":"🧘","Pilates Instructor":"🤸","Tai Chi & Qigong":"☯️","Health & Wellness Coach":"🍎","Psychic & Medium":"👁️","Energy Healing":"💫","Shamanic Healing":"🪶","EFT / Tapping":"👆","Aromatherapy":"🌸","Spiritual Coach":"🙏"};
+var SVC_ICONS={"Sound Bath & Gong Bath":"🎵","Reiki & Crystal Healing":"🙌","Breathwork":"🌬️","Meditation":"🕉️","Creative Art Healing":"🎨","Art Therapy":"🎨","Herbalist":"🌿","Life Coach":"✨","Astrology & Birth Charts":"🌙","Tarot":"🔮","Hypnotherapy":"🌀","Childbirth Education":"🤰","Birth Doula":"👶","Death Doula":"🕊️","Postpartum Doula":"🍼","Feng Shui":"🏮","Ayurvedic Wellness Coach":"🪷","Yoga Instructor":"🧘","Pilates Instructor":"🤸","Tai Chi & Qigong":"☯️","Health & Wellness Coach":"🍎","Psychic & Medium":"👁️","Energy Healing":"💫","Shamanic Healing":"🪶","EFT / Tapping":"👆","Aromatherapy":"🌸","Spiritual Coach":"🙏"};
 // The official healing services list comes from the server (the owner edits it on the admin page).
 var SVC_SHOW_ALL=false;function renderHomeServices(){var el=document.getElementById("home-services");if(!el)return;var LIMIT=10,TOP=["Yoga Instructor","Reiki & Crystal Healing","Meditation","Life Coach","Tarot","Sound Bath & Gong Bath","Psychic & Medium","Astrology & Birth Charts","Health & Wellness Coach","Breathwork","Pilates Instructor","Energy Healing","Herbalist","Aromatherapy","Spiritual Coach","Hypnotherapy","Tai Chi & Qigong"],cnt={};(typeof P!=="undefined"&&Array.isArray(P)?P:[]).forEach(function(p){(p.modalities||[]).forEach(function(m){cnt[m]=(cnt[m]||0)+1;});});var rk=function(m){var i=TOP.indexOf(m);return i<0?999+MODS.indexOf(m):i;},ord=MODS.slice().sort(function(a,b){return (cnt[b]||0)-(cnt[a]||0)||rk(a)-rk(b);}),list=SVC_SHOW_ALL?ord:ord.slice(0,LIMIT);var h=list.map(function(m){var i=MODS.indexOf(m);return '<button type="button" class="svc-chip" onclick="filterMod(MODS['+i+']);showPage(\'find\')">'+escHtml(m)+'</button>';}).join("");if(MODS.length>LIMIT)h+='<button type="button" class="svc-chip svc-more" onclick="SVC_SHOW_ALL=!SVC_SHOW_ALL;renderHomeServices()">'+(SVC_SHOW_ALL?"Show less ▴":"+ "+(MODS.length-LIMIT)+" more ▾")+'</button>';el.innerHTML=h;}
 var MODS=["Sound Bath & Gong Bath","Reiki & Crystal Healing","Breathwork","Meditation","Creative Art Healing","Herbalist","Life Coach","Astrology & Birth Charts","Tarot"];
@@ -2981,7 +2981,7 @@ function renderAdminCommunity(){
   var el=document.getElementById("admin-subscribers");
   if(el&&ADMIN_DATA){
     var S=(ADMIN_DATA.subscribers||[]).slice().sort(function(a,b){return b.createdAt.localeCompare(a.createdAt);});
-    el.innerHTML='<div class="booking-card" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div><div style="font-size:24px;color:#6B4699">'+S.length+'</div><div class="text-soft" style="font-size:12px">people on your list</div></div>'+(curAdminRole==="owner"&&S.length?'<button class="btn btn-ghost" style="font-size:12px;padding:6px 12px" onclick="exportSubscribers()">⬇ Export list (CSV)</button>':'')+'</div>'
+    el.innerHTML='<div class="booking-card" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div><div style="font-size:24px;color:#6B4699">'+S.length+'</div><div class="text-soft" style="font-size:12px">people on your list</div></div>'+(curAdminRole==="owner"&&S.length?'<div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn btn-purple" style="font-size:12px;padding:6px 12px" onclick="copySubscriberEmails()">📋 Copy all emails</button><button class="btn btn-ghost" style="font-size:12px;padding:6px 12px" onclick="exportSubscribers()">⬇ Export list (CSV)</button></div>':'')+'</div>'
       +(S.length?'<details><summary style="cursor:pointer;font-size:13px;color:#6B4699;margin:6px 0">See newest sign-ups</summary>'+S.slice(0,50).map(function(s){return '<div style="display:flex;justify-content:space-between;gap:8px;font-size:13px;padding:6px 0;border-bottom:1px solid rgba(107,70,153,.08)"><span>'+escHtml(s.name||"—")+' · '+escHtml(s.email)+' <span class="text-soft" style="font-size:11px">('+escHtml(s.source||"")+', '+new Date(s.createdAt).toLocaleDateString()+')</span></span>'+(curAdminRole==="owner"?'<button class="btn btn-ghost" style="padding:2px 8px;font-size:11px" onclick="admRemoveSub(\''+escHtml(s.email)+'\')">Remove</button>':'')+'</div>';}).join("")+'</details>':'')
       +'<div class="text-soft" style="font-size:11px;margin-top:6px;line-height:1.5">Tip: when you email your list, send from a newsletter service (like Mailchimp or MailerLite, free to start) using the exported file. It includes each person\'s unsubscribe link, which the law requires in marketing emails.</div>';
   }
@@ -2994,6 +2994,14 @@ function renderAdminCommunity(){
 }
 async function admRequest(id,changes){if(await adminCall(Object.assign({action:"requestUpdate",id:id},changes))){toast("Saved ✓","#4A9B8E");renderAdminCommunity();}}
 async function admRemoveSub(email){if(!confirm("Remove "+email+" from your list?"))return;if(await adminCall({action:"subRemove",email:email})){renderAdminCommunity();}}
+// One tap: every community newsletter email, separated by commas, ready to paste into BCC.
+function copySubscriberEmails(){
+  var seen={},list=[];
+  (ADMIN_DATA&&ADMIN_DATA.subscribers||[]).forEach(function(x){var e=String(x.email||"").trim();if(e&&!seen[e.toLowerCase()]){seen[e.toLowerCase()]=1;list.push(e);}});
+  if(!list.length){toast("No newsletter emails found","#C4727A");return;}
+  var t=list.join(", ");
+  if(navigator.clipboard)navigator.clipboard.writeText(t).then(function(){toast("Copied "+list.length+" emails ✓ Paste them into BCC","#4A9B8E");},function(){prompt("Copy these:",t);});else prompt("Copy these:",t);
+}
 function exportSubscribers(){
   var S=ADMIN_DATA.subscribers||[];
   var rows=[["First name","Email","Signed up","Where","Unsubscribe link"]].concat(S.map(function(s){return [s.name||"",s.email,new Date(s.createdAt).toLocaleDateString(),s.source||"",location.origin+"/api/community?unsub="+s.unsub];}));
