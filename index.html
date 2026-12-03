@@ -143,7 +143,8 @@ input:focus,select:focus,textarea:focus{border-color:#6B4699}
 .stripe-box{background:linear-gradient(135deg,#FAF8FF,#F0EAF8);border:1px solid rgba(107,70,153,.15);border-radius:8px;padding:14px;margin:12px 0}
 #card-element{background:#fff;border:1px solid rgba(107,70,153,.2);border-radius:8px;padding:12px}
 #card-errors{color:#C4727A;font-size:12px;margin-top:6px;min-height:18px}
-.toast{position:fixed;top:20px;left:50%;transform:translateX(-50%);padding:10px 24px;border-radius:24px;font-size:14px;font-weight:bold;z-index:9999;display:none;white-space:nowrap}
+.toast{position:fixed;top:20px;left:50%;transform:translateX(-50%);padding:10px 24px;border-radius:24px;font-size:14px;font-weight:bold;z-index:9999;display:none;white-space:normal;max-width:min(92vw,520px);width:max-content;text-align:center;line-height:1.45;box-sizing:border-box}
+.field-err{outline:2px solid #C4727A!important;outline-offset:3px;border-radius:8px}
 .footer-disclaimer{background:#2A1F3D;border-top:1px solid rgba(107,70,153,.3);padding:20px 24px;margin-top:40px}
 .footer{background:#2A1F3D;padding:20px;text-align:center;margin-top:0}
 .page{display:none}
@@ -680,19 +681,23 @@ function renderJoinTiers(){
 }
 function addJoinTier(){
   var svc=document.getElementById("j-tier-service").value,n=document.getElementById("j-tier-name").value.trim(),pr=document.getElementById("j-tier-price").value;
-  if(!svc){toast("Please choose a healing service","#C4727A");return;}
-  if(!(parseInt(pr,10)>=1)){toast("Please enter a price in whole dollars","#C4727A");return;}
-  if(containsLink(n)){toast("Details can't include a website link","#C4727A");return;}
-  if(/massage/i.test(n)){toast("Massage therapy is not offered on REAL Holistic Network","#C4727A");return;}
+  if(!svc){joinErr("Please choose a healing service","j-tier-service");return false;}
+  if(!(parseInt(pr,10)>=1)){joinErr("Please enter a price in whole dollars","j-tier-price");return false;}
+  if(containsLink(n)){joinErr("Details can't include a website link","j-tier-name");return false;}
+  if(/massage/i.test(n)){joinErr("Massage therapy is not offered on REAL Holistic Network","j-tier-name");return false;}
   jTiers.push({id:"t"+Date.now(),service:svc,details:n,name:n?svc+" · "+n:svc,price:parseInt(pr,10)});
   if(jMods.indexOf(svc)<0)jMods.push(svc);
   document.getElementById("j-tier-name").value="";document.getElementById("j-tier-price").value="";document.getElementById("j-tier-service").value="";
   renderJoinPills();
   renderJoinTiers();
+  return true;
 }
 function removeJoinTier(i){jTiers.splice(i,1);renderJoinTiers();}
 
-function toast(msg,bg){var t=document.getElementById("toast");t.textContent=msg;t.style.background=bg||"#6B4699";t.style.color="#fff";t.style.display="block";setTimeout(function(){t.style.display="none";},3200);}
+var TOAST_T=null;
+function toast(msg,bg){var t=document.getElementById("toast");t.textContent=msg;t.style.background=bg||"#6B4699";t.style.color="#fff";t.style.display="block";clearTimeout(TOAST_T);TOAST_T=setTimeout(function(){t.style.display="none";},bg==="#C4727A"?7000:3200);}
+// Sign-up form error: show the message, scroll to the field that needs fixing and outline it.
+function joinErr(msg,id){toast(msg,"#C4727A");var el=id&&document.getElementById(id);if(!el)return;var box=el.closest(".field")||el.closest(".disclaimer-box")||el;box.scrollIntoView({behavior:"smooth",block:"center"});box.classList.add("field-err");setTimeout(function(){box.classList.remove("field-err");},7000);}
 
 function navOver(){var n=document.getElementById("topnav");if(!n)return;var h=document.getElementById("page-home");var on=h&&h.classList.contains("active")&&window.scrollY<20&&!n.classList.contains("open");n.classList.toggle("nav-over",!!on);}
 window.addEventListener("scroll",navOver,{passive:true});
@@ -1075,18 +1080,28 @@ function showJoin(n){
 
 async function submitJoin(){
   var name=document.getElementById("j-name").value.trim(),email=document.getElementById("j-email").value.trim(),pass=document.getElementById("j-password").value,loc=document.getElementById("j-location").value.trim(),zip=document.getElementById("j-zip").value.trim(),bio=document.getElementById("j-bio").value,calendly=document.getElementById("j-calendly").value.trim();
-  if(!name||!email||!pass||!loc||!jTiers.length){toast(jTiers.length?"Please fill all required fields":"Please add at least one session type & price","#C4727A");return;}
-  if(pass.length<6){toast("Password must be at least 6 characters","#C4727A");return;}
+  // A session typed in but not added with "+ Add Session" gets added for them.
+  var pSvc=document.getElementById("j-tier-service").value,pPr=document.getElementById("j-tier-price").value.trim(),pNm=document.getElementById("j-tier-name").value.trim();
+  if(pSvc||pPr||pNm){if(!addJoinTier())return;}
+  if(!name){joinErr("Please enter your name","j-name");return;}
+  if(!email){joinErr("Please enter your email","j-email");return;}
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){joinErr("Please check your email address","j-email");return;}
+  if(!pass){joinErr("Please create a password","j-password");return;}
+  if(pass.length<6){joinErr("Password must be at least 6 characters","j-password");return;}
+  if(!loc){joinErr("Please enter your city and state","j-location");return;}
+  if(!jTiers.length){joinErr("Please add at least one session: choose a service, enter a price, then tap + Add Session","j-tier-service");return;}
   var heard=document.getElementById("j-heard").value,heardOther=document.getElementById("j-heard-other").value.trim();
-  if(!heard){toast("Please tell us how you heard about us","#C4727A");return;}
-  if(heard==="Other"&&!heardOther){toast("Please tell us where you heard about us","#C4727A");return;}
-  if(heard==="A friend or another healer"&&!heardOther){toast("Please tell us who told you about us","#C4727A");return;}
-  if(!document.getElementById("j-agreed").checked){toast("Please agree to the Founding Healer terms","#C4727A");return;}
-  if(!document.getElementById("j-pay-agreed").checked){toast("Please agree to how payments work","#C4727A");return;}
-  if(blockedFieldsCheck([name,loc,bio]))return;
+  if(!heard){joinErr("Please tell us how you heard about us","j-heard");return;}
+  if(heard==="Other"&&!heardOther){joinErr("Please tell us where you heard about us","j-heard");return;}
+  if(heard==="A friend or another healer"&&!heardOther){joinErr("Please tell us who told you about us","j-heard");return;}
+  if(containsLink(name)){joinErr("Please remove the website link from your name","j-name");return;}
+  if(containsLink(loc)){joinErr("Please remove the website link from your location","j-location");return;}
+  if(containsLink(bio)){joinErr("Please remove website links from your bio (links to outside sites aren't allowed)","j-bio");return;}
+  if(!document.getElementById("j-agreed").checked){joinErr("Please check the box to agree to the Founding Healer terms","j-agreed");return;}
+  if(!document.getElementById("j-pay-agreed").checked){joinErr("Please check the box to agree to how payments work","j-pay-agreed");return;}
   var src=getSrc();
   var j=await api("/api/auth",{action:"signup",name:name,email:email,password:pass,location:loc,zip:zip,bio:bio,calendlyUrl:calendly,sessionTypes:jTiers.slice(),instruments:jInstr.slice(),venueTypes:jVenues.slice(),modalities:jMods.slice(),source:src,heardFrom:heard,heardOther:heardOther,agreedTerms:true,agreedPayTerms:true,payTermsVersion:PAY_TERMS_VERSION});
-  if(!j.ok){toast(j.error||"Sign up failed. Please try again.","#C4727A");return;}
+  if(!j.ok){joinErr(j.error||"Sign up failed. Please try again.",/email/i.test(j.error||"")?"j-email":null);return;}
   AUTH_TOKEN=j.token;curUser=j.healer;MYB=j.bookings||[];
   jMods=[];jInstr=[];jVenues=[];jTiers=[];
   refreshPublic();
