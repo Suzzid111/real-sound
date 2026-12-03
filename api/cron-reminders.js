@@ -1,6 +1,6 @@
 // api/cron-reminders.js — runs once a day (see "crons" in vercel.json).
 // Emails the client and the healer the day before each confirmed session.
-import { loadBookings, saveBookings, loadHealers, saveHealers, payAccount, healerWelcomeEmail, healerStripeReminderEmail, NEW_HEALER_EMAILS_SINCE, sendNotice, sessionWhen, logNote, todayET, releaseSlot, newToken, trackedNotice } from './_lib.js';
+import { loadBookings, saveBookings, loadHealers, saveHealers, payAccount, healerWelcomeEmail, healerStripeReminderEmail, NEW_HEALER_EMAILS_SINCE, loadShops, saveShops, sendPartnerConfirm, sendNotice, sessionWhen, logNote, todayET, releaseSlot, newToken, trackedNotice } from './_lib.js';
 import { stripe } from './_bookings.js';
 import { releaseBookingGifts, giftBackLine } from './_gifts.js';
 import { ensureKeys, manageLink, clientWhen, sessionEnd, SITE } from './_manage.js';
@@ -89,13 +89,28 @@ export default async function handler(req, res) {
       }
       if (changed) { await saveHealers(H); await logNote(`💌 Sent ${healerMails} welcome/Stripe reminder email${healerMails > 1 ? 's' : ''} to new healers`); }
     } catch (e) { await logNote('New-healer emails failed: ' + e.message).catch(() => {}); }
+    // Community Partners who signed up but never confirmed their email:
+    // one friendly reminder (with a fresh link) 2+ days after signing up.
+    // Only recent sign-ups (last 14 days), and only once per partner.
+    let partnerNudges = 0;
+    try {
+      const S = await loadShops();
+      let changed = false;
+      for (const x of S) {
+        if (x.emailVerified || x.confirmNudge || !x.email || !x.createdAt) continue;
+        const days = (Date.now() - Date.parse(x.createdAt)) / 86400000;
+        if (days < 2 || days > 14) continue;
+        if (await sendPartnerConfirm(SITE(), x, true)) { x.confirmNudge = new Date().toISOString(); changed = true; partnerNudges++; }
+      }
+      if (changed) { await saveShops(S); await logNote(`🤝 Sent ${partnerNudges} Community Partner confirm-email reminder${partnerNudges > 1 ? 's' : ''}`); }
+    } catch (e) { await logNote('Community Partner reminders failed: ' + e.message).catch(() => {}); }
     // Requests waiting on a practitioner's Stripe setup: move forward or close.
     let waitingDone = 0;
     try { waitingDone = await processWaiting(); } catch (e) { await logNote('Waiting-request check failed: ' + e.message).catch(() => {}); }
     // Tell Bing about new or changed healer and shop pages (never blocks the reminders).
     let indexed = 0;
     try { indexed = await pingIndexNow(req); } catch (e) { await logNote('IndexNow ping failed: ' + e.message).catch(() => {}); }
-    return res.json({ ok: true, sent, asked, indexed, healerMails, waitingDone });
+    return res.json({ ok: true, sent, asked, indexed, healerMails, partnerNudges, waitingDone });
   } catch (err) {
     return res.status(500).json({ ok: false, error: err.message });
   }

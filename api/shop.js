@@ -10,12 +10,11 @@
 import {
   redis, hashPassword, checkPassword, createSession, getSession, endSession,
   tooManyTries, clientIp, alertOwner, logNote, newToken, sendNotice, siteUrl, str, esc, LINK_RE,
-  loadEvents, saveEvents, cleanEvent, todayET, loadShops, saveShops
+  loadEvents, saveEvents, cleanEvent, todayET, loadShops, saveShops, sendPartnerConfirm
 } from './_lib.js';
 
 const KIND_LABEL = { shop: 'Shop', studio: 'Studio / wellness center', school: 'School / training center' };
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
-const CONFIRM_SECONDS = 60 * 60 * 48; // confirm links work for 2 days
 const RESET_SECONDS = 60 * 60;        // reset links work for 1 hour
 
 const byEmail = (S, e) => S.find(x => x.email === String(e || '').trim().toLowerCase());
@@ -111,14 +110,7 @@ async function meResponse(shop) {
   return { ok: true, shop: selfShop(fresh), events: E.filter(e => e.shopId === fresh.id).map(e => { const { rsvps, ...r } = e; return r; }) };
 }
 
-async function sendConfirm(req, shop) {
-  const token = newToken();
-  await redis(['SET', 'rs:shopconfirm:' + token, shop.id, 'EX', CONFIRM_SECONDS]);
-  const link = `${siteUrl(req)}/api/shop?confirm=${token}`;
-  const html = `<p style="font-size:18px;margin:0 0 16px">Hi ${esc(shop.contact || shop.name)},</p><p style="margin:0 0 18px">Thank you for signing up <strong>${esc(shop.name)}</strong> as a REAL Holistic Network Community Partner! Please confirm your email by clicking the button below.</p><p style="text-align:center;margin:0 0 22px"><a href="${esc(link)}" style="background:#C9922A;color:#ffffff;text-decoration:none;padding:13px 26px;border-radius:8px;font-weight:bold;display:inline-block">Confirm My Email</a></p><p style="font-size:13px;color:#7A6E8A;margin:0 0 12px">This link works for 2 days. If the button doesn't work, copy this link into your browser:<br><a href="${esc(link)}" style="color:#6B4699;word-break:break-all">${esc(link)}</a></p><p style="font-size:13px;color:#7A6E8A;margin:0">If you didn't sign up, you can ignore this email.</p>`;
-  return sendNotice(shop.email, shop.contact || shop.name, 'Please confirm your REAL Holistic Network Community Partner account',
-    `Hi ${shop.contact || shop.name}, please confirm your email for your REAL Holistic Network Community Partner account: ${link} (works for 2 days). If you didn't sign up, you can ignore this email.`, html);
-}
+const sendConfirm = (req, shop) => sendPartnerConfirm(siteUrl(req), shop, false);
 
 async function register(req, res, b) {
   if (await tooManyTries('shopsignup:' + clientIp(req), 6))

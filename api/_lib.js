@@ -283,10 +283,15 @@ export const NOTICE_TEMPLATE = () => process.env.EMAILJS_NOTICE_TEMPLATE_ID || p
 export function textToHtml(t) {
   return esc(t).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" style="color:#6B4699">$1</a>').replace(/\n/g, '<br>');
 }
+// The email template shows {{subject}}, which turns / & ' " into codes like
+// "&#x2F;" in the subject line. Swap them for look-alike characters first.
+export function cleanSubject(s) {
+  return String(s || '').replace(/\s+\/\s+/g, ' or ').replace(/\//g, '∕').replace(/&/g, 'and').replace(/'/g, '’').replace(/"/g, '”').replace(/</g, '‹').replace(/>/g, '›').replace(/=/g, '-').replace(/`/g, '’');
+}
 export async function sendNotice(toEmail, toName, subject, message, html) {
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(toEmail || ''))) return false;
   try {
-    return await sendEmail(NOTICE_TEMPLATE(), { to_email: toEmail, email: toEmail, to_name: toName || '', name: toName || '', subject, message, message_html: html || textToHtml(message) });
+    return await sendEmail(NOTICE_TEMPLATE(), { to_email: toEmail, email: toEmail, to_name: toName || '', name: toName || '', subject: cleanSubject(subject), message, message_html: html || textToHtml(message) });
   } catch (e) { return false; }
 }
 // ---------- Alerts to the owner (new healer, booking, subscriber, etc.) ----------
@@ -297,6 +302,26 @@ export async function alertOwner(summary, details) {
   await logNote(summary);
   const lines = [summary, ''].concat((details || []).filter(Boolean)).concat(['', 'See everything in your admin panel: https://realholisticnetwork.com']);
   return sendNotice(OWNER_EMAIL(), 'Suzzanna', 'REAL Holistic Network: ' + summary.replace(/^\W+\s*/, ''), lines.join('\n'));
+}
+// ---------- Community Partner welcome + confirm-your-email ----------
+// Sent right when a partner signs up (a warm welcome with the confirm button),
+// and once more as a friendly reminder if they haven't confirmed after 2 days.
+export const PARTNER_CONFIRM_SECONDS = 60 * 60 * 48; // confirm links work for 2 days
+export async function sendPartnerConfirm(base, shop, reminder) {
+  const token = newToken();
+  await redis(['SET', 'rs:shopconfirm:' + token, shop.id, 'EX', PARTNER_CONFIRM_SECONDS]);
+  const link = `${base}/api/shop?confirm=${token}`;
+  const who = shop.contact || shop.name;
+  const intro = reminder
+    ? `Just a friendly reminder: your Community Partner sign-up for <strong>${esc(shop.name)}</strong> is almost done. One quick click and you're all set.`
+    : `Welcome to REAL Holistic Network, and thank you so much for joining us as a Community Partner! I'm so happy to have <strong>${esc(shop.name)}</strong> with us.`;
+  const introText = reminder
+    ? `Just a friendly reminder: your Community Partner sign-up for ${shop.name} is almost done. One quick click and you're all set.`
+    : `Welcome to REAL Holistic Network, and thank you so much for joining us as a Community Partner! I'm so happy to have ${shop.name} with us.`;
+  const html = `<p style="font-size:18px;margin:0 0 16px">Hi ${esc(who)},</p><p style="margin:0 0 16px">${intro}</p><p style="margin:0 0 18px">Please confirm your email by clicking the button below:</p><p style="text-align:center;margin:0 0 22px"><a href="${esc(link)}" style="background:#C9922A;color:#ffffff;text-decoration:none;padding:13px 26px;border-radius:8px;font-weight:bold;display:inline-block">Confirm My Email</a></p><p style="margin:0 0 16px">After that, I'll review and approve your account, usually within a day or two. Once you're approved, you can send me your upcoming events and I'll add them to our free Events Calendar.</p><p style="margin:0 0 18px">Warmly,<br>Sue<br>Founder, REAL Holistic Network</p><p style="font-size:13px;color:#7A6E8A;margin:0 0 12px">This link works for 2 days. If the button doesn't work, copy this link into your browser:<br><a href="${esc(link)}" style="color:#6B4699;word-break:break-all">${esc(link)}</a></p><p style="font-size:13px;color:#7A6E8A;margin:0">If you didn't sign up, you can ignore this email.</p>`;
+  const text = `Hi ${who},\n\n${introText}\n\nPlease confirm your email here: ${link} (works for 2 days)\n\nAfter that, I'll review and approve your account, usually within a day or two. Once you're approved, you can send me your upcoming events and I'll add them to our free Events Calendar.\n\nWarmly,\nSue\nFounder, REAL Holistic Network\n\nIf you didn't sign up, you can ignore this email.`;
+  const subject = reminder ? 'One quick step to finish your Community Partner sign-up' : 'Welcome to REAL Holistic Network! Please confirm your email';
+  return sendNotice(shop.email, who, subject, text, html);
 }
 // "Tuesday, October 14 at 6:30 PM (Eastern time)" from a booking
 export function sessionWhen(b) {
