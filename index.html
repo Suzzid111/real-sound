@@ -228,6 +228,7 @@ input[type=date],input[type=time]{min-width:0;max-width:100%;box-sizing:border-b
   <div class="section-title" style="font-size:15px;font-weight:bold">WHAT WE OFFER</div>
   <div class="svc-chips" id="home-services">
   </div>
+  <div class="card card-gold" style="display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:28px"><div style="flex:1;min-width:220px"><div style="font-size:21px;font-weight:bold;color:#2A1F3D;margin-bottom:6px">Can't find what you need?</div><div style="font-size:16px;line-height:1.6;color:#4A3A63">Tell us what kind of healing you're looking for and where. We'll show you who fits right now, in person or online.</div></div><button class="btn btn-gold" onclick="openRequest()">Tell us what you need →</button></div>
   <div class="card card-purple" style="display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:28px"><div style="flex:1;min-width:220px"><div style="font-size:21px;font-weight:bold;color:#2A1F3D;margin-bottom:6px">Bring wellness to your workplace or group</div><div style="font-size:16px;line-height:1.6;color:#4A3A63">Yoga, sound baths, Reiki, breathwork and meditation for teams, senior living, studios, schools and events. Tell us what you need and we'll match you with the right practitioners.</div></div><button class="btn btn-gold" onclick="showPage('workplace')">Request group wellness →</button></div>
   <div class="card card-gold" style="display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:28px"><div style="flex:1;min-width:220px"><div style="font-size:21px;font-weight:bold;color:#2A1F3D;margin-bottom:6px">Give the gift of healing</div><div style="font-size:16px;line-height:1.6;color:#4A3A63">Gift certificates from $25 that work with any practitioner, for any session. Email it or print it.</div></div><button class="btn btn-gold" onclick="showPage('gifts');window.scrollTo(0,0)">Buy a gift certificate →</button></div>
   <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
@@ -254,6 +255,16 @@ input[type=date],input[type=time]{min-width:0;max-width:100%;box-sizing:border-b
   <div class="pills" id="venue-pills"></div>
   <div class="pills" id="mod-pills"></div>
   <div class="healer-grid" id="healer-list"></div>
+  <p style="text-align:center;font-size:15px;color:#4A3A63;margin:22px 0 6px">Don't see what you need? <a href="#" onclick="openRequest(true);return false" style="color:#6B4699;font-weight:bold">Tell us what you're looking for</a></p>
+</div>
+</div>
+
+<!-- CLIENT REQUEST -->
+<div id="page-request" class="page">
+<div class="wrap">
+  <h2 style="font-weight:normal;font-size:24px;margin-bottom:6px;color:#2A1F3D">Tell Us What You're Looking For</h2>
+  <p class="text-soft" style="margin-bottom:18px;font-size:14px;max-width:640px;line-height:1.7">Tell us what you need and where you are. We'll show you the practitioners who fit right now, and your request helps us know who to invite next.</p>
+  <div id="request-body"></div>
 </div>
 </div>
 
@@ -507,6 +518,8 @@ input[type=date],input[type=time]{min-width:0;max-width:100%;box-sizing:border-b
       <button id="admin-copy-emails-btn" class="btn btn-purple" style="font-size:11px;padding:6px 12px;display:none" onclick="copyHealerEmails()">📋 Copy all healer emails</button>
     </div>
     <div id="admin-practitioners"></div>
+    <div class="section-title" style="margin-top:28px">🙋 CLIENT REQUESTS (WHAT PEOPLE ARE LOOKING FOR)</div>
+    <div id="admin-client-requests"></div>
     <div class="section-title" style="margin-top:28px">🏢 GROUP & WORKPLACE REQUESTS</div>
     <div id="admin-requests"></div>
     <div class="section-title" style="margin-top:28px">💌 NEWSLETTER LIST</div>
@@ -644,6 +657,7 @@ async function loadFromServer(){
   checkNewsletterLink();
   checkShopPartnerLink();
   checkSchoolsLink();
+  checkRequestLink();
 }
 // Direct sign-up link: realholisticnetwork.com/join (or /?page=join) opens the Join page
 function checkJoinLink(){
@@ -709,7 +723,7 @@ function showPage(p){
   var pg=document.getElementById("page-"+p);
   if(pg)pg.classList.add("active");
   var nb=document.getElementById("nav-"+p);
-  if(!nb&&p!=="workplace"&&p!=="booking"&&p!=="shoppartner")nb=document.getElementById("nav-login");
+  if(!nb&&p!=="workplace"&&p!=="request"&&p!=="booking"&&p!=="shoppartner")nb=document.getElementById("nav-login");
   if(nb)nb.classList.add("active");
   navOver();
   if(p==="home")renderHome();
@@ -721,6 +735,7 @@ function showPage(p){
   if(p==="shops")renderShops();
   if(p==="schools")renderSchools();
   if(p==="workplace")renderWorkplace();
+  if(p==="request")renderRequest();
   if(p==="join")renderJoinPills();
   if(p==="login")renderLogin();
   if(p==="shoppartner")renderShopPartner();
@@ -920,7 +935,7 @@ function renderFind(){
   });
   // Complete profiles, reviews and completed sessions show first (like Heallist).
   f.sort(function(a,b){return (b.rank||0)-(a.rank||0)||fairTie(a)-fairTie(b);});
-  document.getElementById("healer-list").innerHTML=f.length?f.map(function(p){return healerCard(p,false);}).join(""):'<div style="text-align:center;padding:60px 0;color:#A990C9"><div style="font-size:40px;margin-bottom:12px">'+ico('search',36)+'</div>No practitioners found for this filter.</div>';
+  document.getElementById("healer-list").innerHTML=f.length?f.map(function(p){return healerCard(p,false);}).join(""):'<div style="text-align:center;padding:60px 0;color:#A990C9"><div style="font-size:40px;margin-bottom:12px">'+ico('search',36)+'</div>No practitioners found for this filter.<div style="margin-top:16px"><button class="btn btn-gold" onclick="openRequest(true)">Tell us what you\'re looking for</button></div></div>';
 }
 
 function updateBkTierPrice(){
@@ -2991,6 +3006,76 @@ async function sendWorkplace(){
   window.scrollTo({top:0,behavior:"smooth"});
 }
 
+
+// ---------------- client requests: "Tell us what you're looking for" ----------------
+// A visitor says what they need and where. They see who fits right away (no one
+// has to answer by hand), and Sue sees every request in the admin dashboard.
+var REQ_PRE={svc:"",where:""};
+function openRequest(fromFind){
+  REQ_PRE={svc:"",where:""};
+  if(fromFind){if(typeof mFilter!=="undefined"&&mFilter&&mFilter!=="All")REQ_PRE.svc=mFilter;if(typeof zipFilter!=="undefined"&&zipFilter)REQ_PRE.where=zipFilter;}
+  showPage("request");window.scrollTo(0,0);
+}
+function checkRequestLink(){
+  var path=location.pathname.replace(/\/+$/,"").toLowerCase();
+  if(path!=="/request"&&!/[?&]page=request\b/i.test(location.search))return;
+  showPage("request");window.scrollTo(0,0);
+}
+function renderRequest(){
+  var el=document.getElementById("request-body");if(!el)return;
+  el.innerHTML='<div class="card" style="max-width:640px">'
+    +'<div class="field"><label for="rq-svc">WHAT ARE YOU LOOKING FOR?</label><select id="rq-svc"><option value="Not sure yet">Not sure yet</option>'+MODS.map(function(m){return '<option'+(REQ_PRE.svc===m?' selected':'')+'>'+escHtml(m)+'</option>';}).join("")+'</select><div class="text-soft" style="font-size:12px;margin-top:6px">Not sure? Our <a href="/which-healing-service.pdf" target="_blank" rel="noopener" style="color:#6B4699">free guide</a> explains each one.</div></div>'
+    +'<div class="two-col"><div class="field"><label for="rq-where">YOUR ZIP CODE OR TOWN</label><input id="rq-where" maxlength="60" placeholder="e.g. 02910 or Cranston" value="'+escHtml(REQ_PRE.where)+'"></div><div class="field"><label for="rq-mode">IN PERSON OR ONLINE?</label><select id="rq-mode"><option value="either">Either is fine</option><option value="inperson">In person</option><option value="online">Online (Zoom)</option></select></div></div>'
+    +'<div class="field"><label for="rq-notes">ANYTHING YOU\'D LIKE US TO KNOW? <span style="text-transform:none;letter-spacing:0;color:#A990C9">(optional)</span></label><textarea id="rq-notes" rows="3" maxlength="1000" placeholder="e.g. stress, trouble sleeping, grief, low energy…"></textarea></div>'
+    +'<div class="two-col"><div class="field"><label for="rq-name">YOUR FIRST NAME</label><input id="rq-name" maxlength="60" autocomplete="given-name"></div><div class="field"><label for="rq-email">YOUR EMAIL</label><input id="rq-email" type="email" maxlength="200" autocomplete="email" placeholder="you@example.com"></div></div>'
+    +'<label style="display:flex;gap:8px;align-items:flex-start;font-size:13px;color:#4A3A63;margin:4px 0 16px;cursor:pointer"><input type="checkbox" id="rq-news" checked style="width:auto;margin-top:3px"> Yes, send me the REAL Holistic Network newsletter (new practitioners, events and tips). Unsubscribe anytime.</label>'
+    +'<button class="btn btn-gold full-width" style="padding:14px;font-size:15px" id="rq-btn" onclick="sendRequest()">Show me who fits</button><div class="text-soft" style="font-size:12px;text-align:center;margin-top:8px">Free. Your email is never shared with anyone.</div></div>';
+}
+function hasOnline(p){return getTiers(p).some(function(t){return !!t.online;});}
+// Practitioners who fit: same service (any, if "Not sure yet"), and near them or online.
+async function requestMatches(svc,where,mode){
+  var z=(where.match(/\b\d{5}\b/)||[])[0]||"",town=z?"":where.toLowerCase().replace(/,.*$/,"").trim(),here=null;
+  if(z){try{here=await zipToPlace(z);}catch(e){here=localZip(z);}}
+  function near(p){
+    if(z){
+      if(p.zip&&String(p.zip).slice(0,3)===z.slice(0,3))return true;
+      var c=p.zip&&ZIP3[String(p.zip).slice(0,3)];
+      return !!(here&&c&&milesBetween(here.lat,here.lng,c[0],c[1])<=30);
+    }
+    return !!(town&&(p.location||"").toLowerCase().indexOf(town)>-1);
+  }
+  return P.filter(function(p){
+    if(!p.available)return false;
+    if(svc!=="Not sure yet"&&(p.modalities||[]).indexOf(svc)<0)return false;
+    if(mode==="online")return hasOnline(p);
+    if(mode==="inperson")return near(p);
+    return near(p)||hasOnline(p);
+  }).sort(function(a,b){return (b.rank||0)-(a.rank||0)||fairTie(a)-fairTie(b);});
+}
+async function sendRequest(){
+  var g=function(id){return document.getElementById(id).value.trim();};
+  var r={action:"clientRequest",service:g("rq-svc"),where:g("rq-where"),mode:g("rq-mode"),notes:g("rq-notes"),name:g("rq-name"),email:g("rq-email"),newsletter:document.getElementById("rq-news").checked};
+  if(!r.where){toast("Please add your ZIP code or town","#C4727A");return;}
+  if(!r.name||!r.email){toast("Please add your first name and email","#C4727A");return;}
+  var btn=document.getElementById("rq-btn");btn.disabled=true;
+  var M=await requestMatches(r.service,r.where,r.mode);
+  r.matchCount=M.length;
+  var j=await api("/api/community",r);
+  btn.disabled=false;
+  if(!j.ok){toast(j.error,"#C4727A");return;}
+  var what=r.service==="Not sure yet"?"practitioners":escHtml(r.service)+" practitioners";
+  var body;
+  if(M.length){
+    body='<div class="card card-gold" style="max-width:640px;margin-bottom:18px"><h2 class="text-gold" style="font-weight:normal;margin-bottom:8px">Thank you, '+escHtml(r.name)+'!</h2><p class="text-soft" style="font-size:14px;line-height:1.7;margin:0">Here '+(M.length===1?'is 1 practitioner':'are '+M.length+' practitioners')+' who fit'+(M.length===1?'s':'')+' what you\'re looking for. Tap one to see their sessions and book.</p></div>'
+      +'<div class="healer-grid">'+M.slice(0,9).map(function(p){return healerCard(p,true);}).join("")+'</div>'
+      +(M.length>9?'<p style="text-align:center"><button class="btn btn-outline" onclick="showPage(\'find\')">See more practitioners</button></p>':'');
+  }else{
+    body='<div class="card card-gold" style="text-align:center;padding:36px;max-width:640px"><div style="font-size:48px;margin-bottom:12px">'+ico('check',44,'#C9922A')+'</div><h2 class="text-gold" style="font-weight:normal;margin-bottom:8px">Thank you, '+escHtml(r.name)+'!</h2><p class="text-soft" style="font-size:14px;line-height:1.7">We don\'t have '+what+' who fit your request yet. New practitioners join every week, and your request tells us exactly who to invite next.'+(r.newsletter?' We\'ll share new practitioners in our newsletter.':'')+'</p><div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><button class="btn btn-outline" onclick="showPage(\'find\')">Browse all practitioners</button><button class="btn btn-ghost" onclick="showPage(\'events\')">See community events</button></div></div>';
+  }
+  document.getElementById("request-body").innerHTML=body;
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+
 // ---------------- admin: subscribers + requests ----------------
 function renderAdminCommunity(){
   var el=document.getElementById("admin-subscribers");
@@ -3000,6 +3085,20 @@ function renderAdminCommunity(){
       +(S.length?'<details><summary style="cursor:pointer;font-size:13px;color:#6B4699;margin:6px 0">See newest sign-ups</summary>'+S.slice(0,50).map(function(s){return '<div style="display:flex;justify-content:space-between;gap:8px;font-size:13px;padding:6px 0;border-bottom:1px solid rgba(107,70,153,.08)"><span>'+escHtml(s.name||"—")+' · '+escHtml(s.email)+' <span class="text-soft" style="font-size:11px">('+escHtml(s.source||"")+', '+new Date(s.createdAt).toLocaleDateString()+')</span></span>'+(curAdminRole==="owner"?'<button class="btn btn-ghost" style="padding:2px 8px;font-size:11px" onclick="admRemoveSub(\''+escHtml(s.email)+'\')">Remove</button>':'')+'</div>';}).join("")+'</details>':'')
       +'<div class="text-soft" style="font-size:11px;margin-top:6px;line-height:1.5">Tip: when you email your list, send from a newsletter service (like Mailchimp or MailerLite, free to start) using the exported file. It includes each person\'s unsubscribe link, which the law requires in marketing emails.</div>';
   }
+
+  var el3=document.getElementById("admin-client-requests");
+  if(el3&&ADMIN_DATA){
+    var CR=ADMIN_DATA.clientRequests||[];
+    if(!CR.length){el3.innerHTML='<div class="text-soft" style="font-size:13px">No client requests yet. Share realholisticnetwork.com/request in your posts.</div>';}
+    else{
+      var by={},none=0,month=0,cut=Date.now()-30*86400000;
+      CR.forEach(function(r){by[r.service]=(by[r.service]||0)+1;if(!r.matchCount)none++;if(Date.parse(r.createdAt)>cut)month++;});
+      var top=Object.keys(by).sort(function(a,b){return by[b]-by[a];}).slice(0,6);
+      var crBadge={new:'<span class="status-pending">New</span>',helped:'<span class="status-confirmed">Helped</span>',closed:'<span class="status-declined">Closed</span>'};
+      el3.innerHTML='<div class="booking-card"><div style="display:flex;gap:22px;flex-wrap:wrap"><div><div style="font-size:24px;color:#6B4699">'+CR.length+'</div><div class="text-soft" style="font-size:12px">requests in all</div></div><div><div style="font-size:24px;color:#6B4699">'+month+'</div><div class="text-soft" style="font-size:12px">in the last 30 days</div></div><div><div style="font-size:24px;color:#C4727A">'+none+'</div><div class="text-soft" style="font-size:12px">had no match (who to recruit)</div></div></div><div style="font-size:13px;margin-top:10px;line-height:1.7"><strong>Most asked for:</strong> '+top.map(function(k){return escHtml(k)+' ('+by[k]+')';}).join(" · ")+'</div></div>'
+        +CR.slice(0,40).map(function(r){return '<div class="booking-card"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><div style="flex:1;min-width:200px"><div style="font-weight:bold;color:#2A1F3D">'+escHtml(r.service)+' · '+escHtml(r.where)+' '+(crBadge[r.status]||'')+'</div><div class="text-soft" style="font-size:12px">'+new Date(r.createdAt).toLocaleDateString()+' · '+({either:"In person or online",inperson:"In person",online:"Online (Zoom)"}[r.mode]||"")+' · '+(r.matchCount?'<span style="color:#4A9B8E">'+r.matchCount+' match'+(r.matchCount===1?'':'es')+' shown</span>':'<span style="color:#C4727A">No match</span>')+'</div><div style="font-size:13px;margin-top:6px;line-height:1.6">👤 '+escHtml(r.name)+' · <a href="mailto:'+escHtml(r.email)+'" style="color:#6B4699">'+escHtml(r.email)+'</a>'+(r.notes?'<br><span class="text-soft">“'+escHtml(r.notes)+'”</span>':'')+'</div></div><div style="min-width:120px"><select onchange="admClientReq(\''+r.id+'\',{status:this.value})">'+["new","helped","closed"].map(function(st){return '<option value="'+st+'"'+(r.status===st?' selected':'')+'>'+st.charAt(0).toUpperCase()+st.slice(1)+'</option>';}).join("")+'</select></div></div><textarea rows="2" placeholder="Your private notes…" style="margin-top:8px;font-size:12px" onchange="admClientReq(\''+r.id+'\',{adminNote:this.value})">'+escHtml(r.adminNote||"")+'</textarea></div>';}).join("");
+    }
+  }
   var el2=document.getElementById("admin-requests");
   if(el2&&ADMIN_DATA){
     var W=ADMIN_DATA.workplaceRequests||[];
@@ -3007,6 +3106,7 @@ function renderAdminCommunity(){
     el2.innerHTML=W.length?W.slice(0,40).map(function(r){return '<div class="booking-card"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><div style="flex:1;min-width:200px"><div style="font-weight:bold;color:#2A1F3D">'+escHtml(r.org)+' '+(badge[r.status]||'')+'</div><div class="text-soft" style="font-size:12px">'+escHtml(r.type||"")+' · '+new Date(r.createdAt).toLocaleDateString()+'</div><div style="font-size:13px;margin-top:6px;line-height:1.6">👤 '+escHtml(r.contact)+' · <a href="mailto:'+escHtml(r.email)+'" style="color:#6B4699">'+escHtml(r.email)+'</a>'+(r.phone?' · <a href="tel:'+escHtml(r.phone)+'" style="color:#6B4699">'+escHtml(r.phone)+'</a>':'')+'<br>'+(r.interests&&r.interests.length?'✨ '+escHtml(r.interests.join(", "))+'<br>':'')+(r.groupSize?'👥 '+escHtml(r.groupSize)+' people · ':'')+(r.budget?'💰 '+escHtml(r.budget):'')+(r.when?'<br>📅 '+escHtml(r.when):'')+(r.location?'<br>📍 '+escHtml(r.location):'')+(r.notes?'<br><span class="text-soft">“'+escHtml(r.notes)+'”</span>':'')+'</div></div><div style="display:flex;flex-direction:column;gap:6px;min-width:140px"><select onchange="admRequest(\''+r.id+'\',{status:this.value})">'+["new","contacted","booked","closed"].map(function(st){return '<option value="'+st+'"'+(r.status===st?' selected':'')+'>'+st.charAt(0).toUpperCase()+st.slice(1)+'</option>';}).join("")+'</select></div></div><textarea rows="2" placeholder="Your private notes…" style="margin-top:8px;font-size:12px" onchange="admRequest(\''+r.id+'\',{adminNote:this.value})">'+escHtml(r.adminNote||"")+'</textarea></div>';}).join(""):'<div class="text-soft" style="font-size:13px">No requests yet.</div>';
   }
 }
+async function admClientReq(id,changes){if(await adminCall(Object.assign({action:"clientRequestUpdate",id:id},changes))){toast("Saved ✓","#4A9B8E");renderAdminCommunity();}}
 async function admRequest(id,changes){if(await adminCall(Object.assign({action:"requestUpdate",id:id},changes))){toast("Saved ✓","#4A9B8E");renderAdminCommunity();}}
 async function admRemoveSub(email){if(!confirm("Remove "+email+" from your list?"))return;if(await adminCall({action:"subRemove",email:email})){renderAdminCommunity();}}
 // One tap: every community newsletter email, separated by commas, ready to paste into BCC.

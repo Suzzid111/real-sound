@@ -1,5 +1,6 @@
 // api/community.js — things any visitor can send in:
-//   newsletter sign-up / unsubscribe, and workplace & group wellness requests.
+//   newsletter sign-up / unsubscribe, client requests ("tell us what you're
+//   looking for"), and workplace & group wellness requests.
 // Everything is stored privately; only the admin can see it.
 import { getJSON, setJSON, logNote, alertOwner, newToken, str, tooManyTries, clientIp, sendNotice } from './_lib.js';
 
@@ -40,6 +41,30 @@ export default async function handler(req, res) {
       await setJSON('subscribers', S);
       await alertOwner(`💌 New newsletter subscriber${name ? ': ' + name : ''}${isGuide ? ' (free guide)' : ''} (${S.length} total)`, [`Name: ${name || '—'}`, `Email: ${email}`, `Signed up from: ${isGuide ? 'Free guide: Which healing service is right for me?' : (str(b.source, 40) || 'website')}`]);
       return res.json({ ok: true, guideUrl: isGuide ? GUIDE_URL : undefined });
+    }
+
+    // "Tell us what you're looking for": a visitor's request for a practitioner.
+    if (b.action === 'clientRequest') {
+      if (await tooManyTries('cr:' + clientIp(req), 6)) return res.status(429).json({ ok: false, error: 'Too many requests. Please try again later.' });
+      const r = {
+        id: 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
+        service: str(b.service, 80) || 'Not sure yet', where: str(b.where, 60),
+        mode: ['either', 'inperson', 'online'].includes(b.mode) ? b.mode : 'either',
+        notes: str(b.notes, 1000), name: str(b.name, 60), email: str(b.email, 200).toLowerCase(),
+        newsletter: !!b.newsletter, matchCount: Math.max(0, Math.min(999, parseInt(b.matchCount, 10) || 0)),
+        status: 'new', adminNote: '', createdAt: new Date().toISOString()
+      };
+      if (!r.where || !r.name || !EMAIL_RE.test(r.email)) return res.json({ ok: false, error: 'Please add your ZIP code or town, your first name and a valid email' });
+      const CR = await getJSON('clientRequests', []);
+      CR.unshift(r);
+      await setJSON('clientRequests', CR.slice(0, 1000));
+      if (r.newsletter) {
+        const S = await getJSON('subscribers', []);
+        if (!S.some(s => s.email === r.email)) { S.push({ email: r.email, name: r.name, source: 'client request', createdAt: r.createdAt, token: newToken() }); await setJSON('subscribers', S); }
+      }
+      const modeTxt = { either: 'In person or online', inperson: 'In person', online: 'Online (Zoom)' }[r.mode];
+      await alertOwner(`🙋 Client request: ${r.service} near ${r.where}${r.matchCount ? ` (${r.matchCount} matches shown)` : ' (NO match yet)'}`, [`Name: ${r.name}`, `Email: ${r.email}`, `Looking for: ${r.service}`, `Where: ${r.where}`, `How: ${modeTxt}`, `Notes: ${r.notes || '—'}`, `Practitioners shown: ${r.matchCount}`, `Newsletter: ${r.newsletter ? 'yes' : 'no'}`]);
+      return res.json({ ok: true });
     }
 
     if (b.action === 'workplace') {

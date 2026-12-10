@@ -210,6 +210,15 @@ export default async function handler(req, res) {
         await setJSON('subscribers', S.filter(x => x.email !== str(body.email, 200).toLowerCase()));
         break;
       }
+      case 'clientRequestUpdate': {
+        const CR = await getJSON('clientRequests', []);
+        const r = CR.find(x => x.id === body.id);
+        if (!r) return res.json({ ok: false, error: 'Request not found' });
+        if (['new', 'helped', 'closed'].includes(body.status)) r.status = body.status;
+        if (typeof body.adminNote === 'string') r.adminNote = str(body.adminNote, 2000);
+        await setJSON('clientRequests', CR);
+        break;
+      }
       case 'requestUpdate': {
         const W = await getJSON('workplaceRequests', []);
         const r = W.find(x => x.id === body.id);
@@ -297,7 +306,7 @@ export default async function handler(req, res) {
         return res.status(400).json({ ok: false, error: 'Unknown action' });
     }
 
-    const [P, B, notes, teamActive, content, orders, E, R, SUBS, W, requireConnect, SH] = await Promise.all([loadHealers(), loadBookings(), getJSON('adminNotes', []), getJSON('teamAdminActive', true), loadContent(), getJSON('orders', []), loadEvents(), loadReviews(), getJSON('subscribers', []), getJSON('workplaceRequests', []), getJSON('requireConnect', false), loadShops()]);
+    const [P, B, notes, teamActive, content, orders, E, R, SUBS, W, requireConnect, SH, CR] = await Promise.all([loadHealers(), loadBookings(), getJSON('adminNotes', []), getJSON('teamAdminActive', true), loadContent(), getJSON('orders', []), loadEvents(), loadReviews(), getJSON('subscribers', []), getJSON('workplaceRequests', []), getJSON('requireConnect', false), loadShops(), getJSON('clientRequests', [])]);
     // Gift certificates with their current balances (newest 300)
     const GI = (await loadGiftIndex()).slice(0, 300);
     let gifts = [];
@@ -306,7 +315,7 @@ export default async function handler(req, res) {
       gifts = raw.map(r => (r ? JSON.parse(r) : null)).filter(Boolean)
         .map(g => ({ code: g.code, amount: g.amount, balance: g.balance, active: g.active !== false, mode: g.mode, buyerName: g.buyerName, buyerEmail: g.buyerEmail, recipientName: g.recipientName, recipientEmail: g.recipientEmail, delivery: g.delivery, createdAt: g.createdAt }));
     }
-    return res.json({ ok: true, role: s.role, gifts, practitioners: P.map(selfHealer), bookings: B, notes, teamActive, content, orders, events: E, reviews: R, subscribers: SUBS.map(x => ({ email: x.email, name: x.name, source: x.source, createdAt: x.createdAt, unsub: x.token })), workplaceRequests: W, requireConnect, stripeMode: stripeMode(), services: await loadServices(), shops: SH.map(shopAdminView), emailTracking: await loadEmailTracking().catch(() => []) });
+    return res.json({ ok: true, role: s.role, gifts, practitioners: P.map(selfHealer), bookings: B, notes, teamActive, content, orders, events: E, reviews: R, subscribers: SUBS.map(x => ({ email: x.email, name: x.name, source: x.source, createdAt: x.createdAt, unsub: x.token })), workplaceRequests: W, clientRequests: CR, requireConnect, stripeMode: stripeMode(), services: await loadServices(), shops: SH.map(shopAdminView), emailTracking: await loadEmailTracking().catch(() => []) });
   } catch (err) {
     return res.status(500).json({ ok: false, error: 'Server error. Please try again.' });
   }
