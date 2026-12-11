@@ -97,7 +97,7 @@ async function healerPage(slug) {
   const img = h.photo ? BASE + h.photo : '';
   const tiers = (h.sessionTypes || []).filter(t => t && (t.service || t.name || t.details));
   const sessions = tiers.length
-    ? `<table>${tiers.map(t => `<tr><td>${esc([t.service, t.details].filter(Boolean).join(' · ') || t.name)}${t.online ? ' <span class="soft">(online)</span>' : ''}</td><td style="text-align:right;white-space:nowrap">${esc(money(t.price))}</td></tr>`).join('')}</table>`
+    ? `<table>${tiers.map(t => `<tr><td>${esc([t.service, t.details].filter(Boolean).join(' · ') || t.name)}${t.delivery === 'email' ? ' <span class="soft">(by email)</span>' : t.online ? ' <span class="soft">(online)</span>' : ''}</td><td style="text-align:right;white-space:nowrap">${esc(money(t.price))}</td></tr>`).join('')}</table>`
     : (h.rate ? `<p>Sessions from ${esc(money(h.rate))}</p>` : '');
   const reviews = stats.reviewCount
     ? `<h2>Client reviews</h2><p>${'★'.repeat(Math.round(stats.rating))} ${esc(stats.rating)} from ${stats.reviewCount} verified booking${stats.reviewCount > 1 ? 's' : ''}</p>` +
@@ -194,6 +194,7 @@ const SERVICE_INFO = {
   'death doula': ['death doula', 'A death doula, or end-of-life doula, offers gentle, non-medical support to a person nearing the end of life and to their family: companionship, planning, legacy projects and comfort. They work alongside hospice and medical care.'],
   'postpartum doula': ['postpartum doula', 'A postpartum doula supports you and your family in the weeks after your baby arrives: rest, feeding support, newborn care tips, light help around the home and a caring ear. Doulas do not give medical care and work alongside your doctor or midwife.'],
   'feng shui': ['feng shui consultant', 'Feng Shui is a very old Chinese practice of arranging your home or workspace so it feels calm, balanced and supportive. A consultant looks at your space and suggests simple changes to layout, color and flow.'],
+  'pemf': ['PEMF session', 'PEMF stands for pulsed electromagnetic field. In a PEMF wellness session you sit or lie back comfortably while a device, such as a mat or foot plates, gives off gentle pulses. Many people use PEMF as part of their relaxation and wellness routine. It is not a medical treatment, and people who are pregnant or have a pacemaker or other implanted device should talk to the practitioner first. Sessions are in person.'],
   'ayurvedic wellness coach': ['Ayurvedic wellness coach', 'Ayurveda is a traditional wellness system from India, thousands of years old. An Ayurvedic wellness coach helps you build daily routines around food, sleep, movement and the seasons that suit your own nature.'],
   'yoga instructor': ['yoga instructor', 'A yoga instructor guides you through postures, breathing and relaxation at your own level, from gentle and restorative to more active styles. Private sessions let the practice fit your body and your goals.'],
   'spiritual coach': ['spiritual coach', 'A spiritual coach supports you in exploring meaning, purpose, intuition and your spiritual path, with no one belief system required. Sessions are conversations with practices you can take home.'],

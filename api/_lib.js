@@ -83,6 +83,7 @@ export function publicHealer(p) {
     available: !!p.available,
     // questions the healer asks new clients when they book (never the video link)
     intakeQuestions: Array.isArray(p.intakeQuestions) ? p.intakeQuestions : [],
+    intakeFor: Array.isArray(p.intakeFor) ? p.intakeFor : [],
     photo: p.photoV ? '/api/photo?id=' + encodeURIComponent(p.id) + '&v=' + p.photoV : '',
     availability: p.availability || null,
     // Stripe account id (not secret: the card form needs it to pay the healer directly)
@@ -401,6 +402,9 @@ const ADDED_SERVICES_KEY = 'services_added_2026_11_27';
 // Dec 1, 2026: Sue asked for Postpartum Doula and Feng Shui (added once; she can remove them from admin).
 const ADDED_SERVICES_2 = ['Postpartum Doula', 'Feng Shui'];
 const ADDED_SERVICES_KEY_2 = 'services_added_2026_12_01';
+// Dec 11, 2026: Sue asked for PEMF (wellness only, no medical claims; added once, removable from admin).
+const ADDED_SERVICES_3 = ['PEMF'];
+const ADDED_SERVICES_KEY_3 = 'services_added_2026_12_11';
 const RENAMED_SERVICES = { 'art therapy': 'Creative Art Healing' };
 const renamedService = m => RENAMED_SERVICES[String(m || '').trim().toLowerCase()] || m;
 // The same rename inside text a healer typed (bio, session descriptions). Only what
@@ -426,6 +430,11 @@ export async function loadServices() {
     await setJSON('services', SERVICES);
     await setJSON(ADDED_SERVICES_KEY_2, true);
   }
+  if (!(await getJSON(ADDED_SERVICES_KEY_3, null))) {
+    for (const x of ADDED_SERVICES_3) if (!SERVICES.some(y => y.toLowerCase() === x.toLowerCase())) SERVICES.push(x);
+    await setJSON('services', SERVICES);
+    await setJSON(ADDED_SERVICES_KEY_3, true);
+  }
   return SERVICES;
 }
 export function cleanServiceName(m) {
@@ -450,6 +459,7 @@ const SERVICE_MATCH = [
   [/hypno/i, 'Hypnotherapy'],
   [/postpartum|post-partum/i, 'Postpartum Doula'],
   [/feng\s*shui/i, 'Feng Shui'],
+  [/\bpemf\b|electromagnetic/i, 'PEMF'],
   [/psychic|medium/i, 'Psychic & Medium'],
   [/shaman/i, 'Shamanic Healing'],
   [/\beft\b|tapping/i, 'EFT / Tapping'],
@@ -495,7 +505,21 @@ export function tierView(t) {
     const m = SERVICE_MATCH.find(([re, name]) => name === service);
     if (m) details = details.replace(new RegExp(m[0].source + '\\w*', 'ig'), ' ').replace(/\b(reading|session)s?\b/ig, ' ').replace(/[\s·,&-]+/g, ' ').trim();
   }
-  return { id: t.id, name: t.name, price: t.price, service, details, online: !!t.online };
+  const delivery = tierDelivery(t);
+  return { id: t.id, name: t.name, price: t.price, service, details, delivery, online: delivery === 'online' };
+}
+// How a session is given: in person, online by video (Zoom), or as an email/recorded reading.
+// Older sessions only had online: true/false.
+export const DELIVERIES = ['inperson', 'online', 'email'];
+export function tierDelivery(t) {
+  return t && DELIVERIES.includes(t.delivery) ? t.delivery : (t && t.online ? 'online' : 'inperson');
+}
+// The questions a client answers for one session. intakeFor[i] lists the session ids
+// question i is for; empty or missing means every session (how older questions worked).
+export function questionsFor(p, tierId) {
+  const qs = Array.isArray(p.intakeQuestions) ? p.intakeQuestions : [];
+  const fr = Array.isArray(p.intakeFor) ? p.intakeFor : [];
+  return qs.filter((q, i) => !Array.isArray(fr[i]) || !fr[i].length || fr[i].includes(tierId));
 }
 export function tierName(service, details) { return details ? `${service} · ${details}` : service; }
 
@@ -529,7 +553,14 @@ export function healerStripeReminderEmail(p, n) {
 // was opened, and its links go through /api/t first so we know when one was tapped.
 // Note: iPhone Mail can load pictures by itself, so "opened" can show up even when
 // nobody read it. Clicks are the number to trust. Records live in rs:mt:<code>.
-export const EMAIL_KINDS = { welcome: 'Welcome email', stripe1: 'Stripe reminder 1', stripe2: 'Stripe reminder 2' };
+export const EMAIL_KINDS = { welcome: 'Welcome email', stripe1: 'Stripe reminder 1', stripe2: 'Stripe reminder 2', online: 'Online sessions news' };
+// Dec 11, 2026: one-time note to every practitioner about the new online options.
+export function healerOnlineNewsEmail(p) {
+  return {
+    subject: `New: clients anywhere can now find you, ${firstName(p)} 💻`,
+    text: `Hi ${firstName(p)},\n\nGood news! REAL Holistic Network now helps clients find practitioners they can book from anywhere.\n\nWhat's new:\n\n• Clients can search "Online (from anywhere)" and see every practitioner who offers online sessions, wherever they live.\n• Each of your sessions can now be marked one of three ways: In person, Online by video (Zoom), or Email or recorded reading.\n• Your booking questions can be set for each session, so clients only answer the questions that fit the session they book.\n• Sessions you offer online show an "Online" badge on your profile.\n\nIf you offer any sessions online, take a minute to mark them:\n1. Log in at https://realholisticnetwork.com\n2. Go to "Your sessions & prices" and choose how each session is given.\n3. For Zoom sessions, add your video link under "Online sessions." Clients get it in their confirmation email.\n\nIf you only work in person, you don't need to change anything.\n\nQuestions? Just email us at bookings.realsound@gmail.com.\n\nWith love,\nSue\nFounder, REAL Holistic Network`
+  };
+}
 export async function trackedNotice(p, kind, subject, text) {
   const t = newToken().slice(0, 24);
   const base = 'https://realholisticnetwork.com';

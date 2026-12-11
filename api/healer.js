@@ -3,7 +3,7 @@
 // terms, change their password, accept or decline their bookings.
 import { getSession, loadHealers, saveHealers, loadBookings, selfHealer, hashPassword, checkPassword, logNote, alertOwner, str, loadEvents, saveEvents, cleanEvent, todayET, cleanPhoto, savePhoto, loadReviews, saveBookings, newToken } from './_lib.js';
 import { setBookingStatus, proposeTime } from './_bookings.js';
-import { cleanServices, LINK_RE, loadServices, siteUrl, tierName, normalizeServices, currentServices } from './_lib.js';
+import { cleanServices, LINK_RE, loadServices, siteUrl, tierName, normalizeServices, currentServices, DELIVERIES } from './_lib.js';
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ ok: false, error: 'Method not allowed' });
@@ -63,10 +63,14 @@ export default async function handler(req, res) {
           if (details && (LINK_RE.test(details) || /massage/i.test(details))) return res.json({ ok: false, error: /massage/i.test(details) ? 'Massage therapy is not offered on REAL Holistic Network' : "Session details can't include website links" });
           if (!Number.isFinite(price) || price < 1 || price > 10000) return res.json({ ok: false, error: `Please enter a price in whole dollars for ${service}` });
           const keep = old.find(o => o.id === t.id);
-          tiers.push({ id: keep ? keep.id : 't' + Date.now() + i, name: tierName(service, details), service, details, price, online: t.online === true });
+          const delivery = DELIVERIES.includes(t.delivery) ? t.delivery : (t.online === true ? 'online' : 'inperson');
+          tiers.push({ id: keep ? keep.id : 't' + Date.now() + i, name: tierName(service, details), service, details, price, delivery, online: delivery === 'online' });
         }
         if (!tiers.length) return res.json({ ok: false, error: 'Please keep at least one session' });
-        if (new Set(tiers.map(t => t.name.toLowerCase())).size !== tiers.length) return res.json({ ok: false, error: 'Two sessions are the same. Add details (like "30 min" and "60 min") to tell them apart.' });
+        // the same service can be offered two ways (e.g. Reiki in person and Reiki by Zoom)
+        if (new Set(tiers.map(t => t.name.toLowerCase() + '|' + t.delivery)).size !== tiers.length) return res.json({ ok: false, error: 'Two sessions are the same. Add details (like "30 min" and "60 min") to tell them apart.' });
+        // questions set for a session that was removed now go to the sessions that are left
+        if (Array.isArray(p.intakeFor)) p.intakeFor = p.intakeFor.map(ids => Array.isArray(ids) ? ids.filter(id => tiers.some(t => t.id === id)) : []);
         // keep each session's length setting when its name changes
         if (p.availability && p.availability.durations) {
           const d = p.availability.durations;
@@ -102,6 +106,8 @@ export default async function handler(req, res) {
         }
         await logNote(`✏️ ${p.name} updated their profile`);
       }
+      // optional checklist item: "I only work in person" (never affects search order)
+      if ('inPersonOnly' in f) { if (f.inPersonOnly === true) p.inPersonOnly = new Date().toISOString(); else delete p.inPersonOnly; }
       if ('videoLink' in f) {
         const v = str(f.videoLink, 300);
         if (v && !/^https:\/\/[^\s<>"']+\.[^\s<>"']+$/i.test(v)) return res.json({ ok: false, error: 'Please paste the full video link, starting with https:// (for example your Zoom or Google Meet link)' });
@@ -110,7 +116,12 @@ export default async function handler(req, res) {
       if ('intakeQuestions' in f) {
         const qs = (Array.isArray(f.intakeQuestions) ? f.intakeQuestions : []).slice(0, 5).map(q => str(q, 200).replace(/\s+/g, ' ')).filter(Boolean);
         if (qs.some(q => LINK_RE.test(q))) return res.json({ ok: false, error: "Questions can't include website links" });
+        // which sessions each question is for (empty = every session)
+        const ids = new Set((p.sessionTypes || []).map(t => t.id));
+        const fr = Array.isArray(f.intakeFor) ? f.intakeFor : [];
+        const keepIdx = (Array.isArray(f.intakeQuestions) ? f.intakeQuestions : []).slice(0, 5).map((q, i) => str(q, 200).replace(/\s+/g, ' ') ? i : -1).filter(i => i >= 0);
         p.intakeQuestions = qs;
+        p.intakeFor = keepIdx.map(i => (Array.isArray(fr[i]) ? fr[i] : []).map(x => str(x, 60)).filter(x => ids.has(x)));
       }
       if (f.payTermsVersion) {
         p.payTermsVersion = str(f.payTermsVersion, 40);

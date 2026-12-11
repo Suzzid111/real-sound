@@ -248,6 +248,7 @@ input[type=date],input[type=time]{min-width:0;max-width:100%;box-sizing:border-b
   <div class="zip-search">
     <input id="zip-input" placeholder="Name, town or ZIP code" maxlength="60" type="search" aria-label="Search by practitioner name, town or ZIP code" oninput="liveFindSearch()" onkeydown="if(event.key==='Enter')searchByZip()"/>
     <select id="svc-select" aria-label="Healing service" onchange="mFilter=this.value;renderFind()"></select>
+    <select id="where-select" aria-label="In person or online" onchange="wFilter=this.value;renderFind()"><option value="all">In person or online</option><option value="online">Online (from anywhere)</option></select>
     <button class="zbtn" onclick="searchByZip()">Search</button>
     <button class="zclear" onclick="clearZip()">Clear</button>
   </div>
@@ -594,6 +595,13 @@ function getTiers(p){
   if(p.sessionTypes&&p.sessionTypes.length)return p.sessionTypes;
   return [{id:"legacy",name:"Session",price:p.rate||0}];
 }
+// How a session is given: in person, online by video (Zoom), or an email or recorded reading.
+function tierDelivery(t){return t&&(t.delivery==="online"||t.delivery==="email"||t.delivery==="inperson")?t.delivery:(t&&t.online?"online":"inperson");}
+var DELIVERY_LABEL={inperson:"In person",online:"Online (Zoom)",email:"Email or recorded reading"};
+function deliveryTag(t){var d=tierDelivery(t);return d==="online"?' <span class="online-tag">Online · Zoom</span>':d==="email"?' <span class="online-tag">By email</span>':'';}
+// Clients anywhere can book this practitioner (at least one Zoom or email session)
+function offersOnline(p){return getTiers(p).some(function(t){var d=tierDelivery(t);return d==="online"||d==="email";});}
+function onlineBadge(p){return offersOnline(p)?' <span class="online-tag">Online</span>':'';}
 function minPrice(p){var t=getTiers(p);return Math.min.apply(null,t.map(function(x){return x.price;}));}
 function priceLabel(p){var t=getTiers(p);return t.length>1?"From $"+minPrice(p):"$"+minPrice(p);}
 
@@ -618,7 +626,7 @@ var SVC_ICONS={"Sound Bath & Gong Bath":"🎵","Reiki & Crystal Healing":"🙌",
 var SVC_SHOW_ALL=false;function renderHomeServices(){var el=document.getElementById("home-services");if(!el)return;var LIMIT=10,TOP=["Yoga Instructor","Reiki & Crystal Healing","Meditation","Life Coach","Tarot","Sound Bath & Gong Bath","Psychic & Medium","Astrology & Birth Charts","Health & Wellness Coach","Breathwork","Pilates Instructor","Energy Healing","Herbalist","Aromatherapy","Spiritual Coach","Hypnotherapy","Tai Chi & Qigong"],cnt={};(typeof P!=="undefined"&&Array.isArray(P)?P:[]).forEach(function(p){(p.modalities||[]).forEach(function(m){cnt[m]=(cnt[m]||0)+1;});});var rk=function(m){var i=TOP.indexOf(m);return i<0?999+MODS.indexOf(m):i;},ord=MODS.slice().sort(function(a,b){return (cnt[b]||0)-(cnt[a]||0)||rk(a)-rk(b);}),list=SVC_SHOW_ALL?ord:ord.slice(0,LIMIT);var h=list.map(function(m){var i=MODS.indexOf(m);return '<button type="button" class="svc-chip" onclick="filterMod(MODS['+i+']);showPage(\'find\')">'+escHtml(m)+'</button>';}).join("");if(MODS.length>LIMIT)h+='<button type="button" class="svc-chip svc-more" onclick="SVC_SHOW_ALL=!SVC_SHOW_ALL;renderHomeServices()">'+(SVC_SHOW_ALL?"Show less ▴":"+ "+(MODS.length-LIMIT)+" more ▾")+'</button>';el.innerHTML=h;}
 var MODS=["Sound Bath & Gong Bath","Reiki & Crystal Healing","Breathwork","Meditation","Creative Art Healing","Herbalist","Life Coach","Astrology & Birth Charts","Tarot"];
 var INSTR=["Crystal Bowls","Gong","Tibetan Bowls","Tuning Forks","Chimes","Voice","Steel Tongue Drum","Rain Drum","Drums"];
-var zipFilter="";var nameFilter="";
+var zipFilter="";var nameFilter="";var wFilter="all";
 
 function lsGet(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}}
 function lsSet(k,v){} // private data is no longer cached in the browser
@@ -748,7 +756,7 @@ function filterMod(m){mFilter=m;}
 
 function searchByZip(){
   var z=document.getElementById("zip-input").value.trim();
-  if(!z&&mFilter==="All"){toast("Type a name, town or ZIP code, or choose a healing service","#C4727A");return;}
+  if(!z&&mFilter==="All"&&wFilter==="all"){toast("Type a name, town or ZIP code, or choose a healing service","#C4727A");return;}
   if(/^\d{5}$/.test(z)){zipFilter=z;nameFilter="";}
   else if(/^\d+$/.test(z)){toast("Please enter a 5-digit ZIP code","#C4727A");return;}
   else{zipFilter="";nameFilter=z.toLowerCase();}
@@ -761,7 +769,7 @@ function liveFindSearch(){
   nameFilter=z.toLowerCase();zipFilter="";renderFind();
 }
 function clearZip(){
-  zipFilter="";nameFilter="";mFilter="All";
+  zipFilter="";nameFilter="";mFilter="All";wFilter="all";
   document.getElementById("zip-input").value="";
   renderFind();
 }
@@ -906,12 +914,12 @@ function renderHome(){
 // Every session a healer offers, each with its own price
 function sessionPriceList(p){
   var t=getTiers(p);if(!t.length||t[0].id==="legacy")return '';
-  return '<div style="border-top:1px solid #EEE6F6;border-bottom:1px solid #EEE6F6;padding:8px 0;margin:0 0 12px">'+t.map(function(x){return '<div style="display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:3px 0"><span style="color:#4A3F5C">'+escHtml(x.name)+'</span><span style="color:#2A1F3D;font-weight:bold;white-space:nowrap">$'+x.price+'</span></div>';}).join("")+'</div>';
+  return '<div style="border-top:1px solid #EEE6F6;border-bottom:1px solid #EEE6F6;padding:8px 0;margin:0 0 12px">'+t.map(function(x){return '<div style="display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:3px 0"><span style="color:#4A3F5C">'+escHtml(x.name)+deliveryTag(x)+'</span><span style="color:#2A1F3D;font-weight:bold;white-space:nowrap">$'+x.price+'</span></div>';}).join("")+'</div>';
 }
 function healerCard(p,mini){
   var tags=p.modalities.map(function(m){return '<span class="mod-tag">'+m+'</span>';}).join("");
-  if(mini)return '<div class="healer-card" onclick="openBooking(\''+p.id+'\')"><div class="healer-top">'+avatarHtml(p,46)+'<div><div class="healer-name">'+p.name+'</div><div class="healer-loc">'+p.location+'</div><div style="font-size:11px;margin-top:2px">'+ratingHtml(p)+'</div></div><div style="margin-left:auto;color:#C9922A;font-weight:bold">'+priceLabel(p)+'</div></div><div class="healer-body"><div class="mod-tags">'+tags+'</div><div style="font-size:13px;color:#5E4785;line-height:1.5">'+escHtml((p.bio||'').slice(0,80))+'...</div></div></div>';
-  return '<div class="healer-card"><div class="healer-top">'+avatarHtml(p,46)+'<div style="flex:1"><div class="healer-name">'+p.name+'</div><div class="healer-loc">'+ico('pin',14)+' '+p.location+'</div></div><span class="'+(p.available?"badge-open":"badge-busy")+'">'+(p.available?"● Open":"○ Busy")+'</span></div><div class="healer-body"><div class="mod-tags">'+tags+'</div><p style="font-size:13px;color:#5E4785;margin:0 0 10px;line-height:1.5">'+escHtml(p.bio||'')+'</p>'+sessionPriceList(p)+'<div style="display:flex;align-items:center;justify-content:space-between"><div><span style="font-size:20px;font-weight:bold;color:#2A1F3D">'+priceLabel(p)+'</span><span class="text-soft" style="font-size:12px">'+(getTiers(p).length>1?"":"/session")+'</span><div style="font-size:12px;margin-top:2px">'+ratingHtml(p)+'</div></div>'+(p.available?'<button class="btn btn-gold" onclick="openBooking(\''+p.id+'\')">Book →</button>':'<button class="btn btn-ghost" disabled>Unavailable</button>')+'</div></div></div>';
+  if(mini)return '<div class="healer-card" onclick="openBooking(\''+p.id+'\')"><div class="healer-top">'+avatarHtml(p,46)+'<div><div class="healer-name">'+p.name+onlineBadge(p)+'</div><div class="healer-loc">'+p.location+'</div><div style="font-size:11px;margin-top:2px">'+ratingHtml(p)+'</div></div><div style="margin-left:auto;color:#C9922A;font-weight:bold">'+priceLabel(p)+'</div></div><div class="healer-body"><div class="mod-tags">'+tags+'</div><div style="font-size:13px;color:#5E4785;line-height:1.5">'+escHtml((p.bio||'').slice(0,80))+'...</div></div></div>';
+  return '<div class="healer-card"><div class="healer-top">'+avatarHtml(p,46)+'<div style="flex:1"><div class="healer-name">'+p.name+onlineBadge(p)+'</div><div class="healer-loc">'+ico('pin',14)+' '+p.location+'</div></div><span class="'+(p.available?"badge-open":"badge-busy")+'">'+(p.available?"● Open":"○ Busy")+'</span></div><div class="healer-body"><div class="mod-tags">'+tags+'</div><p style="font-size:13px;color:#5E4785;margin:0 0 10px;line-height:1.5">'+escHtml(p.bio||'')+'</p>'+sessionPriceList(p)+'<div style="display:flex;align-items:center;justify-content:space-between"><div><span style="font-size:20px;font-weight:bold;color:#2A1F3D">'+priceLabel(p)+'</span><span class="text-soft" style="font-size:12px">'+(getTiers(p).length>1?"":"/session")+'</span><div style="font-size:12px;margin-top:2px">'+ratingHtml(p)+'</div></div>'+(p.available?'<button class="btn btn-gold" onclick="openBooking(\''+p.id+'\')">Book →</button>':'<button class="btn btn-ghost" disabled>Unavailable</button>')+'</div></div></div>';
 }
 
 // Healers with the same score take turns at the top: the order among them
@@ -922,14 +930,17 @@ function renderFind(){
   // "Healing service" dropdown: only the official list, so nothing shows up twice
   var svcs=MODS.slice();if(svcs.indexOf(mFilter)<0)mFilter="All";
   var sel=document.getElementById("svc-select");
+  var ws=document.getElementById("where-select");if(ws)ws.value=wFilter;
   if(sel){sel.innerHTML='<option value="All">All healing services</option>'+svcs.map(function(m){return '<option value="'+escHtml(m)+'"'+(mFilter===m?' selected':'')+'>'+escHtml(m)+'</option>';}).join("");sel.value=mFilter;}
   document.getElementById("mod-pills").innerHTML="";
   var msg=document.getElementById("zip-msg");
-  if(msg){var parts=[];if(mFilter!=="All")parts.push(mFilter);if(zipFilter)parts.push("near ZIP "+zipFilter);if(nameFilter)parts.push("matching \u201c"+nameFilter+"\u201d");msg.style.display=parts.length?"block":"none";msg.textContent=parts.length?"Showing: "+parts.join(" · "):"";}
+  if(msg){var parts=[];if(mFilter!=="All")parts.push(mFilter);if(wFilter==="online")parts.push("online, from anywhere");if(zipFilter&&wFilter!=="online")parts.push("near ZIP "+zipFilter);if(nameFilter)parts.push("matching \u201c"+nameFilter+"\u201d");msg.style.display=parts.length?"block":"none";msg.textContent=parts.length?"Showing: "+parts.join(" · "):"";}
   var f=P.filter(function(p){
     var vOk=vFilter==="All"||p.venueTypes.indexOf(vFilter)>-1;
-    var mOk=mFilter==="All"||p.modalities.indexOf(mFilter)>-1;
-    var zOk=!zipFilter||!p.zip||(p.zip.substring(0,3)===zipFilter.substring(0,3));
+    // Online search: only their Zoom / email sessions count, and distance doesn't matter
+    var remote=function(t){var d=tierDelivery(t);return d==="online"||d==="email";};
+    var mOk=wFilter==="online"?getTiers(p).some(function(t){return remote(t)&&(mFilter==="All"||t.service===mFilter);}):(mFilter==="All"||p.modalities.indexOf(mFilter)>-1);
+    var zOk=wFilter==="online"||!zipFilter||!p.zip||(p.zip.substring(0,3)===zipFilter.substring(0,3));
     var nOk=!nameFilter||nameFilter.split(/[\s,]+/).filter(Boolean).every(function(w){return ((p.name||"")+" "+(p.location||"")).toLowerCase().indexOf(w)>-1;});
     return vOk&&mOk&&zOk&&nOk;
   });
@@ -945,6 +956,8 @@ function updateBkTierPrice(){
   var priceEl=document.getElementById("bk-price-display");
   if(priceEl)priceEl.textContent="$"+selTier.price;
   var on=document.getElementById("bk-online-note");if(on)on.innerHTML=bkOnlineNote();
+  // each session can have its own questions
+  var iq=document.getElementById("bk-intake");if(iq)iq.outerHTML=bkIntakeFields();
   bkSlot=null;setBkHidden();renderSlotPicker();
 }
 
@@ -955,7 +968,7 @@ function openBooking(id){
   var tiers=getTiers(selP);
   selTier=tiers[0];
   document.getElementById("bk-healer").innerHTML=avatarHtml(selP,64)+'<div style="flex:1"><div style="font-weight:bold;color:#2A1F3D">'+selP.name+'</div><div style="font-size:12px;margin:2px 0">'+ratingHtml(selP)+'</div><div class="text-soft" style="font-size:12px">'+selP.location+'</div><div class="mod-tags" style="margin-top:4px">'+selP.modalities.map(function(m){return '<span class="mod-tag">'+m+'</span>';}).join("")+'</div></div><div style="text-align:right"><div style="font-size:20px;color:#C9922A;font-weight:bold" id="bk-price-display">$'+selTier.price+'</div><div class="text-soft" style="font-size:11px">per session</div></div>';
-  var tierField=tiers.length>1?'<div class="field"><label>CHOOSE YOUR SESSION</label><select id="b-tier" onchange="updateBkTierPrice()">'+tiers.map(function(t){return '<option value="'+t.id+'">'+escHtml(t.name)+(t.online?' (online)':'')+' — $'+t.price+'</option>';}).join("")+'</select><div id="bk-online-note">'+bkOnlineNote()+'</div></div>':'<div class="field"><label>YOUR SESSION</label><div style="display:flex;justify-content:space-between;gap:10px;padding:11px 14px;border:1.5px solid rgba(107,70,153,.2);border-radius:8px;background:#fff"><span style="color:#2A1F3D">'+escHtml(tiers[0].name)+(tiers[0].online?' <span class="online-tag">Online</span>':'')+'</span><strong style="color:#2A1F3D">$'+tiers[0].price+'</strong></div><div id="bk-online-note">'+bkOnlineNote()+'</div></div>';
+  var tierField=tiers.length>1?'<div class="field"><label>CHOOSE YOUR SESSION</label><select id="b-tier" onchange="updateBkTierPrice()">'+tiers.map(function(t){var d=tierDelivery(t);return '<option value="'+t.id+'">'+escHtml(t.name)+(d==="online"?' (Zoom)':d==="email"?' (by email)':'')+' — $'+t.price+'</option>';}).join("")+'</select><div id="bk-online-note">'+bkOnlineNote()+'</div></div>':'<div class="field"><label>YOUR SESSION</label><div style="display:flex;justify-content:space-between;gap:10px;padding:11px 14px;border:1.5px solid rgba(107,70,153,.2);border-radius:8px;background:#fff"><span style="color:#2A1F3D">'+escHtml(tiers[0].name)+deliveryTag(tiers[0])+'</span><strong style="color:#2A1F3D">$'+tiers[0].price+'</strong></div><div id="bk-online-note">'+bkOnlineNote()+'</div></div>';
   var calendlyBtn=selP.calendlyUrl?'<a href="'+(/^https?:\/\//.test(selP.calendlyUrl)?selP.calendlyUrl:'https://'+selP.calendlyUrl)+'" target="_blank" rel="noopener" class="btn btn-outline full-width" style="margin-bottom:14px;text-align:center;display:block;text-decoration:none">Schedule a call with '+selP.name+' first</a>':'';
   document.getElementById("bk-step1").innerHTML=reviewsListHtml(selP)+'<div class="card">'+calendlyBtn+'<h3 style="font-weight:normal;font-size:18px;color:#2A1F3D;margin-bottom:20px">Your booking details</h3>'+tierField+'<div class="field"><label for="b-venue">YOUR NAME</label><input id="b-venue" autocomplete="name" placeholder="Your name (or your studio or organization, for a group)"></div><div class="field"><label for="b-email">YOUR EMAIL</label><input id="b-email" type="email" autocomplete="email" placeholder="you@example.com"></div>'+bkDateTimeField()+bkIntakeFields()+'<details style="margin-bottom:14px"><summary style="cursor:pointer;font-size:13px;color:#6B4699">Booking for a group or venue? (optional)</summary><div style="margin-top:10px"><div class="field"><label for="b-vtype">VENUE TYPE</label><select id="b-vtype"><option value="">Select...</option>'+VENUES.filter(function(v){return v!=="All";}).map(function(v){return '<option>'+v+'</option>';}).join("")+'</select></div><div class="field"><label for="b-group">GROUP SIZE</label><input id="b-group" type="number" min="1" placeholder="e.g. 20"></div></div></details><div class="field"><label for="b-notes">NOTES FOR THE HEALER <span style="text-transform:none;letter-spacing:0;color:#A990C9">(optional)</span></label><textarea id="b-notes" rows="3" placeholder="Themes, intentions, accessibility needs, special requests..."></textarea></div><button class="btn btn-purple full-width" style="padding:14px;font-size:15px" onclick="bkStep2()">Review Booking →</button></div>';
   document.getElementById("bk-step1").style.display="block";
@@ -967,11 +980,16 @@ function openBooking(id){
 }
 
 // Online sessions, questions for new clients, and the healer's break between sessions
-function bkOnlineNote(){return selTier&&selTier.online?'<div class="text-soft" style="font-size:12px;margin-top:6px">This session is online. Your video link comes in your confirmation email.</div>':'';}
-function bkQuestions(){return (selP&&Array.isArray(selP.intakeQuestions))?selP.intakeQuestions:[];}
+function bkOnlineNote(){var d=selTier?tierDelivery(selTier):"";return d==="online"?'<div class="text-soft" style="font-size:12px;margin-top:6px">This session is online by video (Zoom). Your link comes in your confirmation email.</div>':d==="email"?'<div class="text-soft" style="font-size:12px;margin-top:6px">This is an email or recorded reading, so you don\'t need to meet. The practitioner sends it to your email. The date you pick is when you\'ll get it.</div>':'';}
+// Only the questions the practitioner set for the chosen session (empty = every session)
+function bkQuestions(){
+  if(!selP||!Array.isArray(selP.intakeQuestions))return [];
+  var fr=Array.isArray(selP.intakeFor)?selP.intakeFor:[],tid=selTier?selTier.id:"";
+  return selP.intakeQuestions.filter(function(q,i){var ids=fr[i];return !Array.isArray(ids)||!ids.length||ids.indexOf(tid)>-1;});
+}
 function bkIntakeFields(){
-  var qs=bkQuestions();if(!qs.length)return "";
-  return '<div class="card" style="padding:14px;margin-bottom:14px;background:#FDFBFF"><div class="section-title" style="margin-bottom:6px">'+escHtml(selP.name).toUpperCase()+'\'S QUESTIONS</div><div class="text-soft" style="font-size:12px;margin-bottom:10px">Only '+escHtml(selP.name)+' sees your answers.</div>'+qs.map(function(q,i){return '<div class="field"><label for="b-q-'+i+'" style="text-transform:none;letter-spacing:0;font-size:13px;color:#2A1F3D">'+escHtml(q)+'</label><textarea id="b-q-'+i+'" rows="2" maxlength="1000"></textarea></div>';}).join("")+'</div>';
+  var qs=bkQuestions();if(!qs.length)return '<div id="bk-intake"></div>';
+  return '<div id="bk-intake"><div class="card" style="padding:14px;margin-bottom:14px;background:#FDFBFF"><div class="section-title" style="margin-bottom:6px">'+escHtml(selP.name).toUpperCase()+'\'S QUESTIONS</div><div class="text-soft" style="font-size:12px;margin-bottom:10px">Only '+escHtml(selP.name)+' sees your answers.</div>'+qs.map(function(q,i){return '<div class="field"><label for="b-q-'+i+'" style="text-transform:none;letter-spacing:0;font-size:13px;color:#2A1F3D">'+escHtml(q)+'</label><textarea id="b-q-'+i+'" rows="2" maxlength="1000"></textarea></div>';}).join("")+'</div></div>';
 }
 function bkBuffer(p){var a=getAvail(p);return a&&a.bufferMin?+a.bufferMin:0;}
 
@@ -984,7 +1002,7 @@ function bkStep2(){
   var hasConflict=(selP.schedule||[]).some(function(s){return s.date===d;})||B.some(function(b){return b.practitionerId===selP.id&&b.status==="confirmed"&&b.date===d;});
   var conflictWarning=hasConflict?'<div class="disclaimer-box" style="border-color:#C4727A;background:linear-gradient(135deg,#fde8ea,#fde8ea)"><span style="font-size:13px;color:#A45560">'+ico('alert',14)+' '+selP.name+' already has something on their schedule this date. Consider messaging first or choosing another date.</span></div>':'';
   var fee=selTier.price,tot=fee,wait=bkWaiting();
-  var rows=[["Name",escHtml(v)],["Session type",escHtml(selTier.name)+(selTier.online?' <span class="online-tag">Online</span>':'')],["Date",bkDisplayDate()],["Time",bkDisplayTime()],["Session fee","$"+fee]];
+  var rows=[["Name",escHtml(v)],["Session type",escHtml(selTier.name)+deliveryTag(selTier)],["Date",bkDisplayDate()],["Time",bkDisplayTime()],["Session fee","$"+fee]];
   if(document.getElementById("b-vtype").value)rows.splice(4,0,["Venue type",escHtml(document.getElementById("b-vtype").value)]);
   if(document.getElementById("b-group").value)rows.splice(4,0,["Group",escHtml(document.getElementById("b-group").value)+" people"]);
   document.getElementById("bk-step2").innerHTML='<div class="card"><h3 style="font-weight:normal;color:#2A1F3D;margin-bottom:20px">Review your booking</h3>'+conflictWarning+''+rows.map(function(r){return '<div class="review-row"><span class="review-key">'+r[0].toUpperCase()+'</span><span style="color:#2A1F3D">'+r[1]+'</span></div>';}).join("")+'<div style="display:flex;justify-content:space-between;padding:12px 0;font-size:17px;font-weight:bold"><span class="text-gold">TOTAL</span><span class="text-gold">$'+tot+'</span></div><div class="disclaimer-box"><label class="disclaimer-label"><input type="checkbox" id="b-agreed" style="margin-top:3px;accent-color:#6B4699"><span class="disclaimer-text">Your card is charged only after the practitioner confirms. Cancellation policy: cancel at least 24 hours before your session for a full refund; later cancellations and no-shows are not refunded. You can cancel anytime with the link in your email, or under My Bookings. I understand that REAL Holistic Network is a marketplace platform. REAL Holistic Network is not responsible for the conduct or services of any practitioner. By confirming I agree that REAL Holistic Network bears no liability for any injury or damage arising from this session.</span></label></div><label style="display:flex;gap:8px;align-items:flex-start;font-size:12px;color:#7A6E8A;margin:4px 0 12px;cursor:pointer"><input type="checkbox" id="b-news" style="width:auto;margin-top:2px;accent-color:#6B4699"><span>Send me healing tips, events and offers from REAL Holistic Network (optional, unsubscribe anytime)</span></label>'+(wait?'<div class="disclaimer-box" style="background:#FBF6EC"><span style="font-size:13px;color:#4A3F5C;line-height:1.7">'+escHtml(selP.name)+' is finishing their payment setup. Send your request now and we\'ll hold your time. As soon as they\'re ready (within 2 days), we\'ll email you a secure link to pay. <strong>No card is needed now</strong>, and you\'re never charged until '+escHtml(selP.name)+' confirms.</span></div>':'<div id="bk-gift"></div><div class="stripe-box" id="bk-card-box"><div style="font-size:11px;letter-spacing:.1em;color:#6B4699;margin-bottom:10px">PAYMENT DETAILS</div><div id="card-element"></div><div style="font-size:10px;color:#A990C9;margin-top:8px;text-align:center">'+ico('lock',11)+' Secured by Stripe</div></div>')+'<div id="card-errors"></div><div style="display:flex;gap:10px;margin-top:8px"><button class="btn btn-ghost" style="flex:1" onclick="bkStep1()">Edit</button><button class="btn btn-gold" id="pay-btn" style="flex:2;padding:14px;font-size:15px" onclick="confirmBooking()">'+bkPayLabel()+'</button></div></div>';
@@ -1196,7 +1214,7 @@ function bookingExtrasHtml(b){
   return '<details style="margin-top:8px;font-size:13px;color:#2A1F3D;line-height:1.5"><summary style="cursor:pointer;color:#6B4699;font-size:12px">'+((b.intake||[]).length?"Their answers & details":"Details")+'</summary><div style="margin-top:8px">'+parts.join("")+'</div></details>';
 }
 function bookingSubline(b){
-  return (b.sessionType?escHtml(b.sessionType)+' · ':'')+bookingWhenText(b)+(b.online?' <span class="online-tag">💻 Online</span>':'')+(b.groupSize?' · '+escHtml(b.groupSize)+' people':'');
+  return (b.sessionType?escHtml(b.sessionType)+' · ':'')+bookingWhenText(b)+(b.online?' <span class="online-tag">💻 Online</span>':'')+(b.emailed?' <span class="online-tag">📩 By email: send to '+escHtml(b.email||"")+'</span>':'')+(b.groupSize?' · '+escHtml(b.groupSize)+' people':'');
 }
 
 // ----- Getting paid: each healer connects their own Stripe account -----
@@ -1285,12 +1303,21 @@ function profileChecks(p){
 function renderProfileCheck(){
   var el=document.getElementById("profile-check");if(!el||!curUser)return;
   var c=profileChecks(curUser),done=c.filter(function(x){return x.ok;}).length;
-  var bonus=linkSharedLine();
+  var bonus=linkSharedLine()+onlineLine();
   if(done===c.length){el.innerHTML='<div class="card" style="margin-bottom:18px;text-align:center;color:#4A9B8E;font-weight:bold">✓ Your profile is complete. Complete profiles show first when clients search!'+(bonus?'<div style="text-align:left;font-weight:normal;margin-top:10px">'+bonus+'</div>':'')+'</div>';return;}
   el.innerHTML='<div class="card card-gold" style="margin-bottom:18px"><div class="section-title">YOUR PROFILE: '+done+' OF '+c.length+' DONE</div><p style="font-size:13px;color:#5E4785;margin:0 0 10px;line-height:1.5">Complete profiles show <b>first</b> when clients search. Finish these to get found:</p>'+c.map(function(x){return '<div style="font-size:14px;padding:4px 0;color:'+(x.ok?'#A990C9;text-decoration:line-through':'#2A1F3D')+'">'+(x.ok?'✓ ':'☐ ')+escHtml(x.label)+'</div>';}).join("")+bonus+'<button class="btn btn-outline" style="margin-top:12px;padding:8px 14px;font-size:13px" onclick="setPTab(\'profile\',document.querySelectorAll(\'.ptab\')[3])">✏️ Finish my profile</button></div>';
 }
 // Bonus (optional) checklist item. The healer ticks it themselves, so it never
 // changes search order and nobody is hidden for skipping it.
+// Optional item: offer something online, or say you only work in person. Never changes search order.
+function onlineLine(){
+  if(!curUser)return "";
+  if(offersOnline(curUser))return '<div style="font-size:14px;padding:4px 0;color:#A990C9;text-decoration:line-through">✓ 💻 Bonus: Mark your online sessions</div>';
+  if(curUser.inPersonOnly)return '<div style="font-size:14px;padding:4px 0;color:#A990C9;text-decoration:line-through">✓ 💻 Bonus: Mark your online sessions (you work in person only)</div>';
+  return '<div style="font-size:14px;padding:6px 0 2px;color:#2A1F3D;border-top:1px dashed rgba(201,146,42,.45);margin-top:6px">💻 Bonus (optional): Mark your online sessions. Do any of your sessions work by Zoom, or as an email or recorded reading? Choose that under "Your sessions & prices" so clients anywhere can find you.<div style="margin:6px 0 0 4px;display:flex;gap:14px;flex-wrap:wrap;align-items:center"><a href="#" style="color:#6B4699;font-size:13px" onclick="goToMySessions();return false">Take me to my sessions →</a><label style="cursor:pointer;font-size:13px;display:flex;gap:6px;align-items:center"><input type="checkbox" onchange="if(this.checked)markInPersonOnly()" style="width:auto;accent-color:#6B4699">I only work in person</label></div></div>';
+}
+function goToMySessions(){var b=[].slice.call(document.querySelectorAll(".ptab")).find(function(x){return /Profile/.test(x.textContent);});setPTab("profile",b);setTimeout(function(){var t=document.getElementById("my-tiers");if(t)t.scrollIntoView({behavior:"smooth",block:"start"});},80);}
+async function markInPersonOnly(){if(await healerSave({inPersonOnly:true})){toast("Got it, thank you! 💜","#4A9B8E");renderProfileCheck();}}
 function linkSharedLine(){
   if(!curUser)return "";
   if(curUser.linkSharedAt)return '<div style="font-size:14px;padding:4px 0;color:#A990C9;text-decoration:line-through">✓ ⭐ Bonus: Add your RHN link to your website or bio</div>';
@@ -1347,14 +1374,15 @@ function renderMyProfile(){
 
 // ----- Healers set their own sessions & prices (each tied to an official healing service) -----
 var TIER_DRAFT=null,TIER_ORIG="";
-function tierRowsFromUser(){return getTiers(curUser).filter(function(t){return t.id!=="legacy";}).map(function(t){return {id:t.id,service:t.service||"",details:t.details!=null?t.details:"",price:t.price,online:!!t.online};});}
+function tierRowsFromUser(){return getTiers(curUser).filter(function(t){return t.id!=="legacy";}).map(function(t){return {id:t.id,service:t.service||"",details:t.details!=null?t.details:"",price:t.price,delivery:tierDelivery(t)};});}
 function renderMyTiers(){
   var el=document.getElementById("my-tiers");if(!el||!curUser)return;
-  if(!TIER_DRAFT){TIER_DRAFT=tierRowsFromUser();TIER_ORIG=JSON.stringify(TIER_DRAFT);if(!TIER_DRAFT.length)TIER_DRAFT.push({id:"",service:"",details:"",price:"",online:false});}
+  if(!TIER_DRAFT){TIER_DRAFT=tierRowsFromUser();TIER_ORIG=JSON.stringify(TIER_DRAFT);if(!TIER_DRAFT.length)TIER_DRAFT.push({id:"",service:"",details:"",price:"",delivery:"inperson"});}
   var opts=function(sel){return '<option value="">Choose a healing service…</option>'+MODS.map(function(m){return '<option value="'+escHtml(m)+'"'+(m===sel?' selected':'')+'>'+escHtml(m)+'</option>';}).join("");};
   el.innerHTML='<div class="section-title">YOUR SESSIONS & PRICES</div><div class="text-soft" style="font-size:13px;margin-bottom:14px;line-height:1.6">For each session, choose the healing service, add details if you like (for example "30 min" or "with written report"), and set your price. Clients pay exactly this price. You keep 100% from clients who book through your own link and 85% from clients RHN brings you (Stripe\'s card fee comes out of your share).</div>'
-    +TIER_DRAFT.map(function(t,i){return '<div style="border:1px solid #EEE6F6;border-radius:12px;padding:12px;margin-bottom:10px;background:#FDFBFF"><div class="field" style="margin-bottom:8px"><label for="ts-'+i+'">HEALING SERVICE</label><select id="ts-'+i+'" onchange="TIER_DRAFT['+i+'].service=this.value;tierSaveBtn()">'+opts(t.service)+'</select></div><div style="display:flex;gap:8px;align-items:flex-end"><div class="field" style="flex:1;min-width:0;margin-bottom:0"><label for="td-'+i+'">DETAILS (optional)</label><input id="td-'+i+'" value="'+escHtml(t.details)+'" maxlength="60" placeholder="e.g. 30 min" oninput="TIER_DRAFT['+i+'].details=this.value;tierSaveBtn()"></div><div class="field" style="width:96px;margin-bottom:0"><label for="tp-'+i+'">PRICE ($)</label><input id="tp-'+i+'" type="number" min="1" step="1" inputmode="numeric" value="'+escHtml(t.price)+'" oninput="TIER_DRAFT['+i+'].price=this.value;tierSaveBtn()"></div><button type="button" class="btn btn-danger" style="padding:9px 11px;font-size:12px" aria-label="Remove this session" onclick="TIER_DRAFT.splice('+i+',1);renderMyTiers()">✕</button></div><label style="display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13px;color:#2A1F3D;cursor:pointer"><input type="checkbox" style="width:auto;accent-color:#6B4699"'+(t.online?' checked':'')+' onchange="TIER_DRAFT['+i+'].online=this.checked;tierSaveBtn()">💻 This session is online (by video)</label></div>';}).join("")
-    +'<button type="button" class="btn btn-ghost full-width" style="margin-bottom:10px" onclick="TIER_DRAFT.push({id:\'\',service:\'\',details:\'\',price:\'\',online:false});renderMyTiers()">+ Add another session</button>'
+    +TIER_DRAFT.map(function(t,i){return '<div style="border:1px solid #EEE6F6;border-radius:12px;padding:12px;margin-bottom:10px;background:#FDFBFF"><div class="field" style="margin-bottom:8px"><label for="ts-'+i+'">HEALING SERVICE</label><select id="ts-'+i+'" onchange="TIER_DRAFT['+i+'].service=this.value;tierSaveBtn()">'+opts(t.service)+'</select></div><div style="display:flex;gap:8px;align-items:flex-end"><div class="field" style="flex:1;min-width:0;margin-bottom:0"><label for="td-'+i+'">DETAILS (optional)</label><input id="td-'+i+'" value="'+escHtml(t.details)+'" maxlength="60" placeholder="e.g. 30 min" oninput="TIER_DRAFT['+i+'].details=this.value;tierSaveBtn()"></div><div class="field" style="width:96px;margin-bottom:0"><label for="tp-'+i+'">PRICE ($)</label><input id="tp-'+i+'" type="number" min="1" step="1" inputmode="numeric" value="'+escHtml(t.price)+'" oninput="TIER_DRAFT['+i+'].price=this.value;tierSaveBtn()"></div><button type="button" class="btn btn-danger" style="padding:9px 11px;font-size:12px" aria-label="Remove this session" onclick="TIER_DRAFT.splice('+i+',1);renderMyTiers()">✕</button></div><div class="field" style="margin:10px 0 0"><label for="tv-'+i+'">HOW IS THIS SESSION GIVEN?</label><select id="tv-'+i+'" onchange="TIER_DRAFT['+i+'].delivery=this.value;tierSaveBtn()">'+["inperson","online","email"].map(function(d){return '<option value="'+d+'"'+((t.delivery||"inperson")===d?' selected':'')+'>'+DELIVERY_LABEL[d]+'</option>';}).join("")+'</select></div></div>';}).join("")
+    +'<div class="text-soft" style="font-size:12px;margin:-2px 0 10px;line-height:1.5">Offer the same service more than one way? Add it twice (for example Reiki in person and Reiki by Zoom). Online and email sessions show to clients anywhere when they search "Online (from anywhere)."</div>'
+    +'<button type="button" class="btn btn-ghost full-width" style="margin-bottom:10px" onclick="TIER_DRAFT.push({id:\'\',service:\'\',details:\'\',price:\'\',delivery:\'inperson\'});renderMyTiers()">+ Add another session</button>'
     +'<button id="my-tier-save" class="btn btn-purple full-width" onclick="saveMyTiers()">Save my sessions & prices</button>'
     +(curUser.calendlyUrl?'<div class="review-row" style="margin-top:12px"><span class="review-key">CALENDLY</span><span style="color:#2A1F3D">'+escHtml(curUser.calendlyUrl)+'</span></div>':'');
   tierSaveBtn();
@@ -1364,7 +1392,7 @@ async function saveMyTiers(){
   var rows=TIER_DRAFT.filter(function(t){return t.service||String(t.details).trim()||String(t.price).trim();});
   if(!rows.length){toast("Please add at least one session","#C4727A");return;}
   for(var i=0;i<rows.length;i++){var t=rows[i];if(!t.service){toast("Please choose a healing service for each session","#C4727A");return;}if(!(parseInt(t.price,10)>=1)){toast("Please enter a price in whole dollars for "+t.service,"#C4727A");return;}if(/massage/i.test(t.details)){toast("Massage therapy is not offered on REAL Holistic Network","#C4727A");return;}if(containsLink(t.details)){toast("Session details can't include website links","#C4727A");return;}}
-  if(await healerSave({sessionTypes:rows.map(function(t){return {id:t.id,service:t.service,details:String(t.details).trim(),price:parseInt(t.price,10),online:!!t.online};})})){TIER_DRAFT=null;toast("Sessions & prices saved ✓","#4A9B8E");renderMyProfile();}
+  if(await healerSave({sessionTypes:rows.map(function(t){return {id:t.id,service:t.service,details:String(t.details).trim(),price:parseInt(t.price,10),delivery:t.delivery||"inperson"};})})){TIER_DRAFT=null;toast("Sessions & prices saved ✓","#4A9B8E");renderMyProfile();}
 }
 
 // ----- Healers edit their own name, location, ZIP and bio -----
@@ -1394,7 +1422,7 @@ async function saveMyDetails(){
 function renderMyOnline(){
   var el=document.getElementById("my-online");if(!el||!curUser)return;
   var anyOnline=getTiers(curUser).some(function(t){return t.online;});
-  el.innerHTML='<div class="section-title">ONLINE SESSIONS</div><div class="text-soft" style="font-size:13px;margin-bottom:12px;line-height:1.6">Paste the link clients use to join you online (for example your Zoom or Google Meet room). It is kept private: clients only get it in their confirmation and reminder emails, for sessions you marked as online above.</div>'
+  el.innerHTML='<div class="section-title">ONLINE SESSIONS</div><div class="text-soft" style="font-size:13px;margin-bottom:12px;line-height:1.6">Paste the link clients use to join you online (for example your Zoom or Google Meet room). It is kept private: clients only get it in their confirmation and reminder emails, for sessions you marked "Online (Zoom)" above. Email or recorded readings don\'t need a link: you send them to the client\'s email.</div>'
     +(anyOnline&&!curUser.videoLink?'<div style="background:#FFF4DC;color:#8A5F10;border-radius:8px;padding:8px 12px;font-size:12px;margin-bottom:10px">You have online sessions but no video link yet. Please add one so clients know how to join.</div>':'')
     +'<div class="field"><label for="my-video">YOUR VIDEO LINK</label><input id="my-video" type="url" inputmode="url" maxlength="300" placeholder="https://zoom.us/j/..." value="'+escHtml(curUser.videoLink||"")+'"></div><button class="btn btn-purple full-width" onclick="saveMyVideoLink()">Save my video link</button>';
 }
@@ -1405,19 +1433,29 @@ async function saveMyVideoLink(){
 }
 
 // ----- Questions the healer asks new clients when they book -----
-var INTAKE_DRAFT=null;
+var INTAKE_DRAFT=null,INTAKE_FOR=[];
+// Which sessions a question is for: none ticked = every session
+function intakeForHtml(i,tiers){
+  if(tiers.length<2)return "";
+  var ids=INTAKE_FOR[i]||[];
+  return '<div style="margin:-2px 0 12px 4px;font-size:12px;color:#5E4785"><div style="margin-bottom:4px">Ask this for: '+(ids.length?'only the sessions ticked':'<b>every session</b> (or tick only the ones it\'s for)')+'</div>'+tiers.map(function(t){return '<label style="display:flex;align-items:center;gap:6px;cursor:pointer;padding:2px 0"><input type="checkbox" style="width:auto;accent-color:#6B4699"'+(ids.indexOf(t.id)>-1?' checked':'')+' onchange="toggleIntakeFor('+i+',\''+t.id+'\',this.checked)">'+escHtml(t.name)+deliveryTag(t)+'</label>';}).join("")+'</div>';
+}
+function toggleIntakeFor(i,id,on){var a=INTAKE_FOR[i]||(INTAKE_FOR[i]=[]);var k=a.indexOf(id);if(on&&k<0)a.push(id);if(!on&&k>-1)a.splice(k,1);renderMyIntake();}
 function renderMyIntake(){
   var el=document.getElementById("my-intake");if(!el||!curUser)return;
-  if(!INTAKE_DRAFT)INTAKE_DRAFT=(curUser.intakeQuestions||[]).slice();
+  if(!INTAKE_DRAFT){INTAKE_DRAFT=(curUser.intakeQuestions||[]).slice();var fr0=Array.isArray(curUser.intakeFor)?curUser.intakeFor:[];INTAKE_FOR=INTAKE_DRAFT.map(function(q,i){return Array.isArray(fr0[i])?fr0[i].slice():[];});}
+  var tiersNow=getTiers(curUser).filter(function(t){return t.id!=="legacy";});
   el.innerHTML='<div class="section-title">QUESTIONS FOR CLIENTS WHEN THEY BOOK</div><div class="text-soft" style="font-size:13px;margin-bottom:12px;line-height:1.6">Ask up to 5 questions (for example "What would you like to focus on?" or "Have you had Reiki before?"). Clients answer them when they book, and only you see the answers. Keep them short and kind. Please don\'t ask for medical diagnoses or anything a client may not want to share.</div>'
-    +INTAKE_DRAFT.map(function(q,i){return '<div style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><input aria-label="Question '+(i+1)+'" value="'+escHtml(q)+'" maxlength="200" placeholder="Type a question…" oninput="INTAKE_DRAFT['+i+']=this.value" style="flex:1"><button type="button" class="btn btn-danger" style="padding:9px 11px;font-size:12px" aria-label="Remove this question" onclick="INTAKE_DRAFT.splice('+i+',1);renderMyIntake()">✕</button></div>';}).join("")
-    +(INTAKE_DRAFT.length<5?'<button type="button" class="btn btn-ghost full-width" style="margin-bottom:10px" onclick="INTAKE_DRAFT.push(\'\');renderMyIntake()">+ Add a question</button>':'')
+    +INTAKE_DRAFT.map(function(q,i){return '<div style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><input aria-label="Question '+(i+1)+'" value="'+escHtml(q)+'" maxlength="200" placeholder="Type a question…" oninput="INTAKE_DRAFT['+i+']=this.value" style="flex:1"><button type="button" class="btn btn-danger" style="padding:9px 11px;font-size:12px" aria-label="Remove this question" onclick="INTAKE_DRAFT.splice('+i+',1);INTAKE_FOR.splice('+i+',1);renderMyIntake()">✕</button></div>'+intakeForHtml(i,tiersNow);}).join("")
+    +(INTAKE_DRAFT.length<5?'<button type="button" class="btn btn-ghost full-width" style="margin-bottom:10px" onclick="INTAKE_DRAFT.push(\'\');INTAKE_FOR.push([]);renderMyIntake()">+ Add a question</button>':'')
     +'<button class="btn btn-purple full-width" onclick="saveMyIntake()">Save my questions</button>';
 }
 async function saveMyIntake(){
-  var qs=INTAKE_DRAFT.map(function(q){return String(q).trim();}).filter(Boolean);
+  var keep=[];INTAKE_DRAFT.forEach(function(q,i){if(String(q).trim())keep.push(i);});
+  var qs=keep.map(function(i){return String(INTAKE_DRAFT[i]).trim();});
   if(qs.some(containsLink)){toast("Questions can't include website links","#C4727A");return;}
-  if(await healerSave({intakeQuestions:qs})){INTAKE_DRAFT=null;toast(qs.length?"Questions saved ✓":"Questions removed","#4A9B8E");renderMyIntake();}
+  // sent with the empty ones removed, so each question keeps its own sessions
+  if(await healerSave({intakeQuestions:qs,intakeFor:keep.map(function(i){return INTAKE_FOR[i]||[];})})){INTAKE_DRAFT=null;toast(qs.length?"Questions saved ✓":"Questions removed","#4A9B8E");renderMyIntake();}
 }
 
 // ----- Healers choose the healing services they offer -----
@@ -2655,7 +2693,7 @@ function clientBookingCard(v,act,key){
   if(v.payNow&&act==="code")btns.unshift('<button class="btn btn-gold" style="font-size:13px;padding:9px 14px" onclick="openPayNow(\''+escHtml(key)+'\',\''+escHtml(v.payAcct)+'\','+(+v.total||0)+')">Finish booking: add card</button>');
   else if(v.payNow&&v.manageCode)btns.unshift('<button class="btn btn-gold" style="font-size:13px;padding:9px 14px" onclick="openManage(\''+escHtml(v.manageCode)+'\')">Finish booking</button>');
   var cancel=v.canCancel?'<div id="cx-'+v.id+'" style="margin-top:12px"><button class="btn btn-danger" style="font-size:13px;padding:9px 14px" onclick="askCancel(\''+v.id+'\')">Cancel this '+(v.status==="confirmed"?"session":"request")+'</button></div>':'';
-  return '<div class="booking-card" data-cx-act="'+act+'" data-cx-key="'+escHtml(key||"")+'" data-cx-warn="'+escHtml(cancelWarning(v))+'"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-start"><div style="flex:1;min-width:180px"><div style="font-weight:bold;color:#2A1F3D">'+escHtml(v.sessionType||"Session")+' with '+escHtml(v.healerName)+'</div><div style="font-size:14px;color:#6B4699;margin:4px 0">'+escHtml(v.when)+'</div><div class="text-soft" style="font-size:12px">$'+escHtml(v.total)+(v.giftTotal?' · $'+escHtml(v.giftTotal)+' by gift certificate':'')+(v.online?' · <span class="online-tag">Online</span>':'')+'</div></div><div>'+clientStatusHtml(v)+'</div></div>'+(btns.length?'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">'+btns.join("")+'</div>':'')+cancel+'</div>';
+  return '<div class="booking-card" data-cx-act="'+act+'" data-cx-key="'+escHtml(key||"")+'" data-cx-warn="'+escHtml(cancelWarning(v))+'"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-start"><div style="flex:1;min-width:180px"><div style="font-weight:bold;color:#2A1F3D">'+escHtml(v.sessionType||"Session")+' with '+escHtml(v.healerName)+'</div><div style="font-size:14px;color:#6B4699;margin:4px 0">'+escHtml(v.when)+'</div><div class="text-soft" style="font-size:12px">$'+escHtml(v.total)+(v.giftTotal?' · $'+escHtml(v.giftTotal)+' by gift certificate':'')+(v.online?' · <span class="online-tag">Online</span>':'')+(v.emailed?' · <span class="online-tag">By email</span>':'')+'</div></div><div>'+clientStatusHtml(v)+'</div></div>'+(btns.length?'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">'+btns.join("")+'</div>':'')+cancel+'</div>';
 }
 // Paying for a request that waited on the practitioner's Stripe setup
 function openPayNow(code,acct,total){
@@ -3025,13 +3063,13 @@ function renderRequest(){
   var el=document.getElementById("request-body");if(!el)return;
   el.innerHTML='<div class="card" style="max-width:640px">'
     +'<div class="field"><label for="rq-svc">WHAT ARE YOU LOOKING FOR?</label><select id="rq-svc"><option value="Not sure yet">Not sure yet</option>'+MODS.map(function(m){return '<option'+(REQ_PRE.svc===m?' selected':'')+'>'+escHtml(m)+'</option>';}).join("")+'</select><div class="text-soft" style="font-size:12px;margin-top:6px">Not sure? Our <a href="/which-healing-service.pdf" target="_blank" rel="noopener" style="color:#6B4699">free guide</a> explains each one.</div></div>'
-    +'<div class="two-col"><div class="field"><label for="rq-where">YOUR ZIP CODE OR TOWN</label><input id="rq-where" maxlength="60" placeholder="e.g. 02910 or Cranston" value="'+escHtml(REQ_PRE.where)+'"></div><div class="field"><label for="rq-mode">IN PERSON OR ONLINE?</label><select id="rq-mode"><option value="either">Either is fine</option><option value="inperson">In person</option><option value="online">Online (Zoom)</option></select></div></div>'
+    +'<div class="two-col"><div class="field"><label for="rq-where">YOUR ZIP CODE OR TOWN</label><input id="rq-where" maxlength="60" placeholder="e.g. 02910 or Cranston" value="'+escHtml(REQ_PRE.where)+'"></div><div class="field"><label for="rq-mode">IN PERSON OR ONLINE?</label><select id="rq-mode"><option value="either">Either is fine</option><option value="inperson">In person</option><option value="online">Online (Zoom or email)</option></select></div></div>'
     +'<div class="field"><label for="rq-notes">ANYTHING YOU\'D LIKE US TO KNOW? <span style="text-transform:none;letter-spacing:0;color:#A990C9">(optional)</span></label><textarea id="rq-notes" rows="3" maxlength="1000" placeholder="e.g. stress, trouble sleeping, grief, low energy…"></textarea></div>'
     +'<div class="two-col"><div class="field"><label for="rq-name">YOUR FIRST NAME</label><input id="rq-name" maxlength="60" autocomplete="given-name"></div><div class="field"><label for="rq-email">YOUR EMAIL</label><input id="rq-email" type="email" maxlength="200" autocomplete="email" placeholder="you@example.com"></div></div>'
     +'<label style="display:flex;gap:8px;align-items:flex-start;font-size:13px;color:#4A3A63;margin:4px 0 16px;cursor:pointer"><input type="checkbox" id="rq-news" checked style="width:auto;margin-top:3px"> Yes, send me the REAL Holistic Network newsletter (new practitioners, events and tips). Unsubscribe anytime.</label>'
     +'<button class="btn btn-gold full-width" style="padding:14px;font-size:15px" id="rq-btn" onclick="sendRequest()">Show me who fits</button><div class="text-soft" style="font-size:12px;text-align:center;margin-top:8px">Free. Your email is never shared with anyone.</div></div>';
 }
-function hasOnline(p){return getTiers(p).some(function(t){return !!t.online;});}
+function hasOnline(p){return offersOnline(p);}
 // Practitioners who fit: same service (any, if "Not sure yet"), and near them or online.
 async function requestMatches(svc,where,mode){
   var z=(where.match(/\b\d{5}\b/)||[])[0]||"",town=z?"":where.toLowerCase().replace(/,.*$/,"").trim(),here=null;

@@ -113,11 +113,12 @@ export function confirmedEmail(b, h, intro, paid) {
   const when = clientWhen(b);
   const video = b.online && h && h.videoLink ? h.videoLink : '';
   const g = googleCalLink(b, h, false);
-  const text = `${intro}\n\nWhen: ${when}\nSession: ${b.sessionType || 'Session'} with ${b.practitionerName}${video ? `\nThis is an online session. Join here: ${video}` : ''}\n\n${paid}\n\nAdd it to your calendar:\nGoogle: ${g}\nApple / Outlook: ${icsLink(b)}\n\nNeed to cancel? Cancel at least ${CANCEL_HOURS} hours before your session for a full refund. Use this private link: ${manageLink(b)}\n\nWe'll send you a reminder the day before. We hope you enjoy your session!\n\nWith gratitude,\nREAL Holistic Network`;
+  const text = `${intro}\n\nWhen: ${when}\nSession: ${b.sessionType || 'Session'} with ${b.practitionerName}${video ? `\nThis is an online session. Join here: ${video}` : ''}${b.emailed ? `\nThis is an email or recorded reading. ${b.practitionerName} will send it to ${b.email}.` : ''}\n\n${paid}\n\nAdd it to your calendar:\nGoogle: ${g}\nApple / Outlook: ${icsLink(b)}\n\nNeed to cancel? Cancel at least ${CANCEL_HOURS} hours before your session for a full refund. Use this private link: ${manageLink(b)}\n\nWe'll send you a reminder the day before. We hope you enjoy your session!\n\nWith gratitude,\nREAL Holistic Network`;
   const html = `<p style="margin:0 0 14px">${esc(intro)}</p>`
     + `<p style="margin:0 0 4px;font-size:17px;font-weight:bold;color:#6B4699">${esc(when)}</p>`
     + `<p style="margin:0 0 16px">${esc(b.sessionType || 'Session')} with ${esc(b.practitionerName)}</p>`
     + (video ? `<p style="margin:0 0 16px">💻 This is an online session. <a href="${esc(video)}" style="color:#6B4699;font-weight:bold">Join here</a></p>` : '')
+    + (b.emailed ? `<p style="margin:0 0 16px">📩 This is an email or recorded reading. ${esc(b.practitionerName)} will send it to ${esc(b.email)}.</p>` : '')
     + `<p style="margin:0 0 16px">${esc(paid)}</p>`
     + `<p style="margin:0 0 6px;font-weight:bold">Add it to your calendar</p><p style="margin:0 0 14px">${btn(g, 'Google Calendar', '#6B4699')}${btn(icsLink(b), 'Apple / Outlook', '#6B4699')}</p>`
     + `<p style="margin:0 0 16px;font-size:13px;color:#7A6E8A">Need to cancel? Cancel at least ${CANCEL_HOURS} hours before your session for a full refund.</p><p style="margin:0 0 16px">${btn(manageLink(b), 'View or cancel my booking')}</p>`
@@ -206,7 +207,7 @@ export function clientView(b, h) {
   return {
     id: b.id, healerId: b.practitionerId, healerName: b.practitionerName, sessionType: b.sessionType, total: b.total,
     giftTotal: b.giftTotal || 0, status: b.status, refunded: !!b.refunded, when: clientWhen(b),
-    start: sessionStart(b), past: (sessionEnd(b) || 0) < Date.now(), online: !!b.online,
+    start: sessionStart(b), past: (sessionEnd(b) || 0) < Date.now(), online: !!b.online, emailed: !!b.emailed,
     videoLink: confirmed && b.online && h && h.videoLink ? h.videoLink : '',
     canCancel: out.ok, cancelCharged: !!out.charged, cancelRefund: !!out.refund, cancelHours: CANCEL_HOURS,
     googleCal: confirmed ? googleCalLink(b, h, false) : '', icsUrl: confirmed && b.icsKey ? icsLink(b) : '',

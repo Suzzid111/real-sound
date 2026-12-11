@@ -1,6 +1,6 @@
 // api/cron-reminders.js — runs once a day (see "crons" in vercel.json).
 // Emails the client and the healer the day before each confirmed session.
-import { loadBookings, saveBookings, loadHealers, saveHealers, payAccount, healerWelcomeEmail, healerStripeReminderEmail, NEW_HEALER_EMAILS_SINCE, loadShops, saveShops, sendPartnerConfirm, sendNotice, sessionWhen, logNote, todayET, releaseSlot, newToken, trackedNotice } from './_lib.js';
+import { loadBookings, saveBookings, loadHealers, saveHealers, payAccount, healerWelcomeEmail, healerStripeReminderEmail, healerOnlineNewsEmail, NEW_HEALER_EMAILS_SINCE, loadShops, saveShops, sendPartnerConfirm, sendNotice, sessionWhen, logNote, todayET, releaseSlot, newToken, trackedNotice } from './_lib.js';
 import { stripe } from './_bookings.js';
 import { releaseBookingGifts, giftBackLine } from './_gifts.js';
 import { ensureKeys, manageLink, clientWhen, sessionEnd, SITE } from './_manage.js';
@@ -25,11 +25,11 @@ export default async function handler(req, res) {
       ensureKeys(b);
       const video = b.online && h && h.videoLink ? h.videoLink : '';
       await sendNotice(b.email, b.venueName, `Reminder: your session with ${b.practitionerName} is tomorrow`,
-        `This is a friendly reminder that your ${b.sessionType || 'session'} with ${b.practitionerName} is tomorrow, ${clientWhen(b)}.${video ? `\n\nThis is an online session. Join here: ${video}` : ''}\n\nA few gentle tips: wear comfortable clothes, drink some water, and give yourself a few quiet minutes afterward.\n\nIf something has come up, you can view or cancel your booking here: ${manageLink(b)}\n(Cancellations less than 24 hours ahead are not refunded.)\n\nWe hope it's a beautiful session.\nREAL Holistic Network`);
+        `This is a friendly reminder that your ${b.sessionType || 'session'} with ${b.practitionerName} is tomorrow, ${clientWhen(b)}.${video ? `\n\nThis is an online session. Join here: ${video}` : ''}${b.emailed ? `\n\nThis is an email or recorded reading. ${b.practitionerName} will send it to ${b.email}.` : ''}\n\nA few gentle tips: wear comfortable clothes, drink some water, and give yourself a few quiet minutes afterward.\n\nIf something has come up, you can view or cancel your booking here: ${manageLink(b)}\n(Cancellations less than 24 hours ahead are not refunded.)\n\nWe hope it's a beautiful session.\nREAL Holistic Network`);
       if (h && h.email) {
         const answers = (b.intake || []).map(x => `• ${x.q}\n  ${x.a}`).join('\n');
         await sendNotice(h.email, h.name, `Reminder: ${b.sessionType || 'session'} tomorrow with ${b.venueName}`,
-          `Hi ${h.name},\n\nJust a reminder: you have a ${b.sessionType || 'session'} tomorrow, ${when}, with ${b.venueName}${b.groupSize ? ' (group of ' + b.groupSize + ')' : ''}.${video ? `\n\nIt's online. Your video link: ${video}` : (b.online ? "\n\nIt's an online session, but you haven't saved a video link yet. Please add it in your dashboard (My Profile), or email the client a link." : '')}${b.notes ? '\n\nTheir notes: ' + b.notes : ''}${answers ? '\n\nTheir answers to your questions:\n' + answers : ''}\n\nClient email: ${b.email}\n\nWishing you a wonderful session!\nREAL Holistic Network`);
+          `Hi ${h.name},\n\nJust a reminder: you have a ${b.sessionType || 'session'} tomorrow, ${when}, with ${b.venueName}${b.groupSize ? ' (group of ' + b.groupSize + ')' : ''}.${video ? `\n\nIt's online. Your video link: ${video}` : (b.online ? "\n\nIt's an online session, but you haven't saved a video link yet. Please add it in your dashboard (My Profile), or email the client a link." : '')}${b.emailed ? "\n\nIt's an email or recorded reading. Please send it to the client's email below." : ''}${b.notes ? '\n\nTheir notes: ' + b.notes : ''}${answers ? '\n\nTheir answers to your questions:\n' + answers : ''}\n\nClient email: ${b.email}\n\nWishing you a wonderful session!\nREAL Holistic Network`);
       }
       b.reminderSent = new Date().toISOString();
       sent++;
@@ -82,6 +82,9 @@ export default async function handler(req, res) {
         const since1 = h.stripeNudge1 ? (Date.now() - Date.parse(h.stripeNudge1)) / 86400000 : 0;
         let mail = null, mark = null, kind = null;
         if (isNew && !h.welcomeSent) { mail = healerWelcomeEmail(h); mark = 'welcomeSent'; kind = 'welcome'; }
+        // Dec 11, 2026: one-time news about online sessions, to everyone who joined before today
+        // (new practitioners learn about it in the dashboard). Only after their welcome is done.
+        else if (!h.onlineNewsSent && (h.joinedAt || '').slice(0, 10) < '2026-12-12' && (!isNew || h.welcomeSent)) { mail = healerOnlineNewsEmail(h); mark = 'onlineNewsSent'; kind = 'online'; }
         else if (!payAccount(h) && days >= 3 && !h.stripeNudge1) { mail = healerStripeReminderEmail(h, 1); mark = 'stripeNudge1'; kind = 'stripe1'; }
         else if (!payAccount(h) && h.stripeNudge1 && since1 >= 4 && !h.stripeNudge2) { mail = healerStripeReminderEmail(h, 2); mark = 'stripeNudge2'; kind = 'stripe2'; }
         if (!mail) continue;

@@ -1,7 +1,7 @@
 // api/booking.js — saves a new booking request after the client's card has
 // been authorized. The server checks the real Stripe payment (amount and
 // status) against the healer's actual price before saving anything.
-import { loadHealers, loadBookings, saveBookings, logNote, alertOwner, sendNotice, sessionWhen, redis, str, tooManyTries, clientIp, connectOf, platformFeeCents, bookingPct, saveReferralClaim, payAccount, getJSON, safeEqual } from './_lib.js';
+import { loadHealers, loadBookings, saveBookings, logNote, alertOwner, sendNotice, sessionWhen, redis, str, tooManyTries, clientIp, connectOf, platformFeeCents, bookingPct, saveReferralClaim, payAccount, getJSON, safeEqual, questionsFor, tierDelivery } from './_lib.js';
 import { WAIT_HOURS, tellHealerClientWaiting } from './_waiting.js';
 import { stripe } from './_bookings.js';
 import { planGifts, holdGifts, releaseBookingGifts } from './_gifts.js';
@@ -38,7 +38,8 @@ export default async function handler(req, res) {
     const piId = str(b.paymentIntentId, 100);
     const cancel = async () => { if (piId) { try { await stripe().paymentIntents.cancel(piId, {}, opt); } catch (e) {} } };
     // Answers to the healer's questions for new clients (all must be answered).
-    const qs = Array.isArray(p.intakeQuestions) ? p.intakeQuestions : [];
+    // only the questions the practitioner set for THIS session
+    const qs = questionsFor(p, tier.id);
     const answers = Array.isArray(b.intake) ? b.intake : [];
     if (qs.length && answers.length !== qs.length) { await cancel(); return res.json({ ok: false, error: `${p.name} just updated their questions. Please refresh the page and try again. Your card was not charged.` }); }
     const intake = qs.map((q, i) => ({ q, a: str(answers[i], 1000) }));
@@ -91,7 +92,7 @@ export default async function handler(req, res) {
       stripeAccount: acct || null, platformPct: rate.pct, referral: rate.referral || undefined,
       giftUses: plan.uses.length ? plan.uses : undefined, giftTotal: plan.total || undefined,
       clientTz: /^[A-Za-z_]+(\/[A-Za-z0-9_+-]+){1,2}$/.test(str(b.clientTz, 60)) ? str(b.clientTz, 60) : undefined,
-      online: tier.online ? true : undefined, intake: intake.length ? intake : undefined,
+      online: tierDelivery(tier) === 'online' ? true : undefined, emailed: tierDelivery(tier) === 'email' ? true : undefined, intake: intake.length ? intake : undefined,
       bufferMin: startUTC ? Math.max(0, Math.min(60, parseInt(b.bufferMin, 10) || 0)) || undefined : undefined
     };
     ensureKeys(bk);
@@ -122,7 +123,7 @@ export default async function handler(req, res) {
     if (p.email) {
       const answersText = intake.length ? '\n\nTheir answers to your questions:\n' + intake.map(x => `• ${x.q}\n  ${x.a}`).join('\n') : '';
       await sendNotice(p.email, p.name, `New booking request: ${bk.sessionType} with ${bk.venueName}`,
-        `Hi ${p.name},\n\nYou have a new booking request!\n\nClient: ${bk.venueName}\nSession: ${bk.sessionType} ($${bk.total})${bk.online ? ' — online' : ''}\nWhen: ${when}${bk.groupSize ? '\nGroup size: ' + bk.groupSize : ''}${bk.notes ? '\n\nTheir notes: ' + bk.notes : ''}${answersText}\n\nPlease log in to your dashboard at realholisticnetwork.com to confirm it, decline it, or suggest a new time. The client's card is only charged after you confirm.\n\nPlease answer within a few days — the hold on the client's card lasts about a week.\n\nREAL Holistic Network`);
+        `Hi ${p.name},\n\nYou have a new booking request!\n\nClient: ${bk.venueName}\nSession: ${bk.sessionType} ($${bk.total})${bk.online ? ' — online' : ''}${bk.emailed ? ' — email or recorded reading (send it to ' + bk.email + ')' : ''}\nWhen: ${when}${bk.groupSize ? '\nGroup size: ' + bk.groupSize : ''}${bk.notes ? '\n\nTheir notes: ' + bk.notes : ''}${answersText}\n\nPlease log in to your dashboard at realholisticnetwork.com to confirm it, decline it, or suggest a new time. The client's card is only charged after you confirm.\n\nPlease answer within a few days — the hold on the client's card lasts about a week.\n\nREAL Holistic Network`);
     }
     // And let the client know their request arrived.
     await sendNotice(bk.email, bk.venueName, `We received your booking request with ${bk.practitionerName}`,
@@ -166,7 +167,7 @@ async function finishPayment(body, res) {
   if (p.email) {
     const answersText = (b.intake || []).length ? '\n\nTheir answers to your questions:\n' + b.intake.map(x => `• ${x.q}\n  ${x.a}`).join('\n') : '';
     await sendNotice(p.email, p.name, `New booking request: ${b.sessionType} with ${b.venueName}`,
-      `Hi ${p.name},\n\n${b.venueName} has paid for their booking request. Please confirm it!\n\nClient: ${b.venueName}\nSession: ${b.sessionType} ($${b.total})${b.online ? ' — online' : ''}\nWhen: ${sessionWhen(b)}${b.notes ? '\n\nTheir notes: ' + b.notes : ''}${answersText}\n\nPlease log in to your dashboard at realholisticnetwork.com to confirm it, decline it, or suggest a new time. The client's card is only charged after you confirm.\n\nPlease answer within a few days — the hold on the client's card lasts about a week.\n\nREAL Holistic Network`);
+      `Hi ${p.name},\n\n${b.venueName} has paid for their booking request. Please confirm it!\n\nClient: ${b.venueName}\nSession: ${b.sessionType} ($${b.total})${b.online ? ' — online' : ''}${b.emailed ? ' — email or recorded reading (send it to ' + b.email + ')' : ''}\nWhen: ${sessionWhen(b)}${b.notes ? '\n\nTheir notes: ' + b.notes : ''}${answersText}\n\nPlease log in to your dashboard at realholisticnetwork.com to confirm it, decline it, or suggest a new time. The client's card is only charged after you confirm.\n\nPlease answer within a few days — the hold on the client's card lasts about a week.\n\nREAL Holistic Network`);
   }
   await sendNotice(b.email, b.venueName, `Thank you! Your request with ${b.practitionerName} is sent`,
     `Thank you! Your card is saved for your ${b.sessionType} with ${b.practitionerName} on ${clientWhen(b)}.\n\nYour card has NOT been charged yet. It is only charged once ${b.practitionerName} confirms, and you'll get an email as soon as they do.\n\nView or cancel your request here: ${manageLink(b)}\n\nWith gratitude,\nREAL Holistic Network`);
