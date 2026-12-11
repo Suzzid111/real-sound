@@ -76,7 +76,14 @@ export default async function handler(req, res) {
         const p = P.find(x => x.id === body.id);
         if (!p) return res.json({ ok: false, error: 'Healer not found' });
         const tiers = (Array.isArray(f.sessionTypes) ? f.sessionTypes : []).slice(0, 20)
-          .map((t, i) => ({ id: 't' + i + '_' + Date.now(), name: str(t.name, 80), price: parseInt(t.price, 10) }))
+          .map((t, i) => {
+            const name = str(t.name, 80);
+            // keep everything the practitioner set for a session that's still there (service, details,
+            // in person / Zoom / email, and its id so their per-session questions still match)
+            const old = (p.sessionTypes || []).find(x => x && String(x.name || '').toLowerCase() === name.toLowerCase());
+            return old ? Object.assign({}, old, { name, price: parseInt(t.price, 10) })
+              : { id: 't' + i + '_' + Date.now(), name, price: parseInt(t.price, 10) };
+          })
           .filter(t => t.name && Number.isFinite(t.price) && t.price > 0);
         if (!str(f.name) || !str(f.location) || !str(f.email) || !tiers.length) return res.json({ ok: false, error: 'Please fill all required fields' });
         const email = str(f.email, 200);
