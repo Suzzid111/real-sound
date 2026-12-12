@@ -1,11 +1,34 @@
 // api/_bookings.js — accepting/declining a booking (charges or releases the
 // card hold in Stripe). Used by both the healer dashboard and the admin panel.
 import Stripe from 'stripe';
-import { loadBookings, saveBookings, releaseSlot, logNote, newToken, sendNotice, sessionWhen } from './_lib.js';
+import { loadBookings, saveBookings, releaseSlot, logNote, newToken, sendNotice, sessionWhen, OWNER_EMAIL } from './_lib.js';
 import { payHealerGifts, releaseBookingGifts, paidLine, cardPart, giftBackLine } from './_gifts.js';
 import { ensureKeys, confirmedEmail, clientWhen } from './_manage.js';
 
 export const stripe = () => new Stripe(process.env.STRIPE_SECRET_KEY);
+
+// A friendly note to Sue each time a session is confirmed (Dec 12, 2026).
+// The first time a practitioner gets a client RHN found for them (not one they
+// brought with their own link), it reminds her to ask that practitioner for a quote.
+async function tellOwnerConfirmed(b, B) {
+  try {
+    const rhnClient = !b.referral;
+    const first = rhnClient && !B.some(x => x !== b && x.practitionerId === b.practitionerId && x.status === 'confirmed' && !x.referral);
+    const how = b.emailed ? ' (email or recorded reading)' : b.online ? ' (online)' : '';
+    const lines = [
+      'Hi Sue,', '',
+      `Good news! ${b.practitionerName} just confirmed a session through REAL Holistic Network.`, '',
+      `Client: ${b.venueName}`,
+      `Session: ${b.sessionType || 'Session'} ($${b.total})${how}`,
+      `When: ${sessionWhen(b)}`,
+      rhnClient ? 'This client found them through REAL Holistic Network.' : `${b.practitionerName} brought this client with their own link.`,
+    ];
+    if (first) lines.push('',
+      `This is ${b.practitionerName}'s first client found through REAL Holistic Network! Now is a great time to ask them for a short quote, like "I booked my first client through REAL Holistic Network." Get their OK in writing and use their own words.`);
+    lines.push('', 'Every booking is proof that REAL Holistic Network works. Keep going!', '', 'See everything in your admin panel: https://realholisticnetwork.com');
+    await sendNotice(OWNER_EMAIL(), 'Sue', first ? `First RHN client for ${b.practitionerName}! Ask for a quote` : `Good news! ${b.practitionerName} confirmed a booking`, lines.join('\n'));
+  } catch (e) {}
+}
 
 // status: "confirmed" (charge the card) or "declined" (release the hold).
 // onlyHealerId: when a healer is acting, they may only touch their own bookings.
@@ -43,6 +66,7 @@ export async function setBookingStatus(id, status, onlyHealerId, who) {
     const h = (await loadHealers()).find(x => x.id === b.practitionerId) || {};
     const m = confirmedEmail(b, h, `Good news! ${b.practitionerName} has confirmed your ${b.sessionType || 'session'}.`, paidLine(b));
     await sendNotice(b.email, b.venueName, `Your session with ${b.practitionerName} is confirmed`, m.text, m.html);
+    await tellOwnerConfirmed(b, B);
   } else {
     await sendNotice(b.email, b.venueName, `About your booking request with ${b.practitionerName}`,
       `Thank you for your booking request. Unfortunately ${b.practitionerName} isn't able to take this session on ${clientWhen(b)}.\n\nYour card was NOT charged. The temporary hold has been released.${giftBackLine(b)}\n\nYou're welcome to choose another time or another practitioner at realholisticnetwork.com.\n\nWith gratitude,\nREAL Holistic Network`);
@@ -125,6 +149,7 @@ export async function answerProposal(code, yes) {
     await sendNotice(b.email, b.venueName, `Your session with ${b.practitionerName} is confirmed`, m.text, m.html);
     if (h.email) await sendNotice(h.email, h.name, `${b.venueName} accepted your new time`, `Good news! ${b.venueName} accepted the new time you suggested.\n\nYour ${b.sessionType || 'session'} is now confirmed for ${when} (instead of ${old}). The payment has gone through.\n\nClient email: ${b.email}\n\nREAL Holistic Network`);
     await logNote(`✅ ${b.venueName} accepted ${b.practitionerName}'s new time: ${when}`);
+    await tellOwnerConfirmed(b, B);
     return { ok: true, status: 'confirmed', when };
   }
   if (b.paymentIntentId) { try { await stripe().paymentIntents.cancel(b.paymentIntentId, {}, opt); } catch (e) {} }
