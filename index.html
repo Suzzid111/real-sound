@@ -2893,10 +2893,10 @@ function referralNote(p){
   if(!refEligible(p))return "";
   var people={};myB().forEach(function(b){if(b.referral&&b.status!=="declined")people[String(b.email||"").toLowerCase()]=1;});
   var n=Object.keys(people).length;
-  return '<div style="background:#F6F1FB;border:1px solid rgba(107,70,153,.18);border-radius:10px;padding:10px 12px;margin-bottom:10px;font-size:13px;line-height:1.6;color:#4A3F5C"><strong style="color:#6B4699">💜 Bring your own clients, keep 100%</strong><br>When a client books you through <em>this link</em>, RHN takes 0% commission on their sessions with you, always.'+(n?'<br><strong>Clients you\'ve brought: '+n+'</strong>':'')+'</div>';
+  return '<div style="background:#F6F1FB;border:1px solid rgba(107,70,153,.18);border-radius:10px;padding:10px 12px;margin-bottom:10px;font-size:13px;line-height:1.6;color:#4A3F5C"><strong style="color:#6B4699">💜 Bring your own clients, keep 100%</strong><br>When a client books you through <em>this link</em>, RHN takes 0% commission on their sessions with you, always. Stripe\'s card processing fee still applies.'+(n?'<br><strong>Clients you\'ve brought: '+n+'</strong>':'')+'</div>';
 }
 function refEligible(p){return !!p;}
-function refBadge(b){return b.referral?'<div style="font-size:11px;color:#6B4699;margin-top:3px">💜 Your client (brought with your link) · 0% commission, you keep 100%</div>':'';}
+function refBadge(b){return b.referral?'<div style="font-size:11px;color:#6B4699;margin-top:3px">💜 Your client (brought with your link) · 0% commission, you keep 100% minus Stripe\'s card fee</div>':'';}
 function nativeShareLink(){
   navigator.share({title:"Book with "+curUser.name+" on REAL Holistic Network",text:"Book a session with me on Real Holistic Network 💜",url:shareUrlFor(curUser)}).catch(function(){});
 }
@@ -2979,7 +2979,7 @@ function renderJoinShare(){
   var el=document.getElementById("join-share");if(!el||!curUser)return;
   var p=curUser,url=shareUrlFor(p);
   el.innerHTML='<div class="card card-gold" style="padding:18px"><div style="font-weight:bold;font-size:16px;color:#2A1F3D;margin-bottom:4px">📣 One last step: share your page</div>'
-    +'<div class="text-soft" style="font-size:13px;line-height:1.6;margin-bottom:10px">This is your own booking link. Put it on '+LINK_SPOTS+'.'+(refEligible(p)?' <strong style="color:#6B4699">Clients who book through it count as yours: 0% commission, always.</strong>':'')+'</div>'
+    +'<div class="text-soft" style="font-size:13px;line-height:1.6;margin-bottom:10px">This is your own booking link. Put it on '+LINK_SPOTS+'.'+(refEligible(p)?' <strong style="color:#6B4699">Clients who book through it count as yours: 0% commission, always.</strong> (Stripe\'s card processing fee still applies.)':'')+'</div>'
     +'<input readonly value="'+escHtml(url)+'" onclick="this.select()" style="max-width:none;font-size:13px;margin-bottom:8px"><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-purple" style="padding:8px 14px;font-size:13px" onclick="copyText(shareUrlFor(curUser))">Copy my link</button><button class="btn btn-ghost" style="padding:8px 14px;font-size:13px" onclick="copyText(bioLine(curUser))">Copy bio line</button></div>'
     +'<div class="text-soft" style="font-size:12px;margin-top:8px">Bio line: “'+escHtml(bioLine(p))+'”</div>'
     +'<div class="text-soft" style="font-size:12px;margin-top:6px">Have a website? Your dashboard has a “Find me on REAL Holistic Network” button you can add.</div></div>';
