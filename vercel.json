@@ -67,6 +67,14 @@
     {
       "source": "/services/:s",
       "destination": "/api/seo?t=services&s=:s"
+    },
+    {
+      "source": "/online",
+      "destination": "/api/seo?t=online"
+    },
+    {
+      "source": "/online/:s",
+      "destination": "/api/seo?t=online&s=:s"
     }
   ],
   "crons": [

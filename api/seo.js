@@ -7,6 +7,8 @@
 //   /shops/<state>           every shop in that state, grouped by town
 //   /services                every healing service on RHN
 //   /services/<service>      one service: what it is + every practitioner who offers it
+//   /online                  every service clients can book online (Zoom, email or recording)
+//   /online/<service>        one service online: how it works + practitioners who offer it online
 //   /sitemap.xml             the list of all these pages, for Google and Bing
 import fs from 'fs';
 import crypto from 'crypto';
@@ -54,7 +56,7 @@ footer{text-align:center;font-size:13px;color:#7A6A92;padding:20px}
 </style></head><body>
 <header><a href="/">◉ REAL HOLISTIC NETWORK</a></header>
 <main>${body}</main>
-<footer><a href="/">Home</a> · <a href="/healers">Practitioners</a> · <a href="/services">Healing services</a> · <a href="/shops">Holistic shops</a> · <a href="/join">Join as a practitioner</a> · <a href="/sue">About the founder</a><br>REAL Holistic Network: find holistic practitioners near you, or online.</footer>
+<footer><a href="/">Home</a> · <a href="/healers">Practitioners</a> · <a href="/services">Healing services</a> · <a href="/online">Online sessions</a> · <a href="/shops">Holistic shops</a> · <a href="/join">Join as a practitioner</a> · <a href="/sue">About the founder</a><br>REAL Holistic Network: find holistic practitioners near you, or online.</footer>
 </body></html>`;
 }
 
@@ -207,7 +209,12 @@ function serviceInfo(name) {
 async function servicesData() {
   await loadServices();
   const P = (await loadHealers()).filter(p => p.available !== false).map(p => [healerSlug(p), publicHealer(p)]);
-  return currentServices().map(name => ({ name, slug: serviceSlug(name), healers: P.filter(([, h]) => (h.modalities || []).includes(name)) })).filter(x => x.slug);
+  return currentServices().map(name => {
+    const healers = P.filter(([, h]) => (h.modalities || []).includes(name));
+    // practitioners with at least one session of this service given online (Zoom) or by email/recording
+    const online = P.map(([sl, h]) => [sl, h, (h.sessionTypes || []).filter(t => t.service === name && (t.delivery === 'online' || t.delivery === 'email'))]).filter(([, , ts]) => ts.length);
+    return { name, slug: serviceSlug(name), healers, online: online.length ? online : null };
+  }).filter(x => x.slug);
 }
 async function servicesIndex() {
   const L = await servicesData();
@@ -235,6 +242,7 @@ async function servicePage(slug) {
 <p>${esc(about)}</p>
 <h2>Book a ${esc(phrase)}</h2>
 ${n ? x.healers.map(([, h]) => healerCard(h)).join('') : `<p>Practitioners for ${esc(x.name)} are joining now. In the meantime, <a href="/healers">browse all practitioners</a>.</p>`}
+${x.online ? `<p><a href="/online/${esc(x.slug)}">See ${esc(x.name)} sessions you can book online, from anywhere</a></p>` : ''}
 <p><a class="btn" href="/join">Do you offer ${esc(x.name)}? Join REAL Holistic Network</a></p>
 <p class="soft">Looking for crystals, herbs, oils or tools? <a href="/shops">Find a holistic shop near you</a>.</p>
 ${others.length ? `<h2>Other healing services</h2><p>${others.map(v => `<a class="tag" href="/services/${esc(v.slug)}" style="text-decoration:none">${esc(v.name)}</a>`).join('')} <a href="/services">See all</a></p>` : ''}
@@ -247,6 +255,84 @@ ${others.length ? `<h2>Other healing services</h2><p>${others.map(v => `<a class
     jsonld: { '@context': 'https://schema.org', '@type': 'CollectionPage', name: `${x.name} practitioners`, url, description: about,
       isPartOf: { '@type': 'WebSite', name: 'REAL Holistic Network', url: BASE },
       mainEntity: { '@type': 'ItemList', itemListElement: x.healers.map(([s, h], i) => ({ '@type': 'ListItem', position: i + 1, url: BASE + '/healer/' + s, name: h.name })) } }
+  });
+}
+
+// ---------- /online and /online/<service> — sessions clients can book from anywhere ----------
+// Aimed at searches like "online reiki session" or "tarot reading online".
+// Only practitioners who marked a session Online (Zoom) or Email/recorded are listed.
+// Pages with nobody online yet are kept out of Google (noindex) and out of the sitemap.
+const ONLINE_NOTE = {
+  'reiki & crystal healing': 'Online Reiki is often called distance Reiki. You rest comfortably at home, lying down or seated, while your practitioner works from theirs. Many practitioners start and end the session with you on video so you can talk before and after.',
+  'tarot': 'An online tarot reading works much like one in person: your reader lays out the cards on camera and talks you through them. Some readers also offer email or recorded readings you can watch or read on your own time.',
+  'astrology & birth charts': 'For an online astrology reading you share your birth date, time and place ahead of time, and your astrologer walks you through your chart by video. Some astrologers also offer written or recorded readings.',
+  'psychic & medium': 'Online psychic and medium readings happen by video, much like an in-person reading. Some readers also offer recorded readings.',
+  'sound bath & gong bath': 'For an online sound bath you lie down or sit somewhere quiet at home, ideally with headphones, while your practitioner plays live on video.',
+  'meditation': 'Online meditation sessions are guided by video. All you need is a quiet place to sit and a phone or computer.',
+  'breathwork': 'Online breathwork is guided by video. Sit or lie somewhere comfortable and quiet. Your practitioner leads the breathing and checks in with you along the way.',
+  'life coach': 'Coaching works naturally online: you and your coach meet by video to talk through your goals and next steps.',
+  'spiritual coach': 'Spiritual coaching works naturally online: you and your coach meet by video, wherever you both live.',
+  'health & wellness coach': 'Wellness coaching works naturally online: you meet your coach by video for check-ins, planning and support.',
+};
+const GENERIC_ONLINE = 'Online sessions happen by live video, so you can book a practitioner anywhere in the country from your own home.';
+function onlineHow(t) { return t.delivery === 'email' ? 'by email or recording' : 'online by video'; }
+function onlineCard(slug, h, tiers) {
+  const where = h.location ? 'Based in ' + h.location + ' · works with clients anywhere' : 'Works with clients anywhere';
+  const rows = tiers.map(t => `<tr><td>${esc([t.service, t.details].filter(Boolean).join(' · ') || t.name)} <span class="soft">(${onlineHow(t)})</span></td><td style="text-align:right;white-space:nowrap">${esc(money(t.price))}</td></tr>`).join('');
+  return `<div class="card"><a href="/healer/${esc(slug)}" style="font-size:18px">${esc(h.name)}</a>
+<div class="soft">${esc(where)}</div>${rows ? `<table style="margin:8px 0">${rows}</table>` : ''}
+<a class="btn" href="/?book=${esc(slug)}">Book with ${esc(h.name)}</a></div>`;
+}
+async function onlineIndex() {
+  const L = (await servicesData()).filter(x => x.online);
+  const body = `<h1>Online Holistic Sessions</h1>
+<p>Book a holistic practitioner from anywhere in the country. These sessions happen by live video, or as an email or recorded reading, so it doesn't matter where you or your practitioner live.</p>
+${L.map(x => `<div class="card"><a href="/online/${esc(x.slug)}" style="font-size:18px">Online ${esc(x.name)}</a> <span class="soft">· ${x.online.length} practitioner${x.online.length > 1 ? 's' : ''}</span></div>`).join('') || '<p>Online sessions are being added now. <a href="/request">Tell us what you are looking for</a> and we will help you find a practitioner.</p>'}
+<h2>How online sessions work</h2>
+<p>Pick a practitioner and book a time. Your Zoom link comes in your confirmation email. All you need is a phone or computer and a quiet spot. Email and recorded readings arrive by email.</p>
+<p class="soft">Can't find what you need? <a href="/request">Tell us what you're looking for</a>.</p>
+<p><a class="btn" href="/join">Offer sessions online? Join REAL Holistic Network</a></p>
+<p class="soft" style="font-size:12px">${esc(NOT_MEDICAL)}</p>`;
+  return page({ title: 'Online Holistic Sessions: Reiki, Tarot, Astrology, Coaching & More | REAL Holistic Network',
+    desc: `Book holistic sessions online from anywhere: ${listJoin(L.slice(0, 6).map(x => x.name)) || 'Reiki, tarot, astrology and more'}. Live video or email readings with independent practitioners.`.slice(0, 300),
+    canonical: BASE + '/online', body, noindex: !L.length,
+    jsonld: { '@context': 'https://schema.org', '@type': 'ItemList', name: 'Online holistic sessions on REAL Holistic Network',
+      itemListElement: L.map((x, i) => ({ '@type': 'ListItem', position: i + 1, url: BASE + '/online/' + x.slug, name: 'Online ' + x.name })) } });
+}
+async function onlinePage(slug) {
+  const L = await servicesData();
+  const x = L.find(v => v.slug === slug);
+  if (!x) return null;
+  const { about } = serviceInfo(x.name);
+  const note = ONLINE_NOTE[String(x.name).toLowerCase()] || GENERIC_ONLINE;
+  const O = x.online || [];
+  const n = O.length;
+  const hasEmail = O.some(([, , ts]) => ts.some(t => t.delivery === 'email'));
+  const others = L.filter(v => v !== x && v.online).slice(0, 8);
+  const body = `<h1>Online ${esc(x.name)} Sessions</h1>
+<p class="soft">${n ? `${n} practitioner${n > 1 ? 's' : ''} you can book from anywhere` : 'Online sessions coming soon'}</p>
+<p>${esc(note)}</p>
+<h2>Book an online session</h2>
+${n ? O.map(([sl, h, ts]) => onlineCard(sl, h, ts)).join('') : `<p>No one offers ${esc(x.name)} online yet. <a href="/request">Tell us what you're looking for</a> and we'll help you find a practitioner, or <a href="/services/${esc(x.slug)}">see ${esc(x.name)} practitioners near you</a>.</p>`}
+<h2>What is ${esc(x.name)}?</h2>
+<p>${esc(about)}</p>
+<h2>Questions about online sessions</h2>
+<p><b>How do I join?</b> After you book, your Zoom link comes in your confirmation email. Join from a phone, tablet or computer.</p>
+${hasEmail ? '<p><b>What is an email or recorded reading?</b> Some practitioners send your reading by email or as a recording, so you don\'t need to be on a call. Each session shows how it is given.</p>' : ''}
+<p><b>What do I need?</b> A quiet, comfortable spot and a good internet connection. Headphones help.</p>
+<p><b>How do I pay?</b> You pay securely online when your practitioner confirms your booking.</p>
+<p class="soft">Prefer in person? <a href="/services/${esc(x.slug)}">See ${esc(x.name)} practitioners near you</a>. Not finding the right fit? <a href="/request">Tell us what you're looking for</a>.</p>
+<p><a class="btn" href="/join">Offer ${esc(x.name)} online? Join REAL Holistic Network</a></p>
+${others.length ? `<h2>Other online sessions</h2><p>${others.map(v => `<a class="tag" href="/online/${esc(v.slug)}" style="text-decoration:none">${esc(v.name)}</a>`).join('')} <a href="/online">See all</a></p>` : ''}
+<p class="soft" style="font-size:12px">${esc(NOT_MEDICAL)}</p>`;
+  const url = BASE + '/online/' + x.slug;
+  return page({
+    title: `Online ${x.name} Sessions: Book from Anywhere | REAL Holistic Network`,
+    desc: `Book online ${x.name.toLowerCase()} with independent practitioners, from anywhere in the U.S. ${note.split('. ')[0]}.`.slice(0, 300),
+    canonical: url, body, noindex: !n,
+    jsonld: { '@context': 'https://schema.org', '@type': 'CollectionPage', name: `Online ${x.name} sessions`, url, description: note,
+      isPartOf: { '@type': 'WebSite', name: 'REAL Holistic Network', url: BASE },
+      mainEntity: { '@type': 'ItemList', itemListElement: O.map(([s, h], i) => ({ '@type': 'ListItem', position: i + 1, url: BASE + '/healer/' + s, name: h.name })) } }
   });
 }
 
@@ -290,7 +376,8 @@ async function sitemap(req) {
   const S = await loadShops(req);
   const sts = [...new Set(S.map(s => s.state))].sort();
   const SV = (await servicesData()).filter(x => x.healers.length);
-  const urls = ['/', '/sue', '/healers', '/services', '/shops', '/join', ...SV.map(x => '/services/' + x.slug), ...sts.map(s => '/shops/' + s.toLowerCase()), ...P.map(p => '/healer/' + healerSlug(p))];
+  const ON = (await servicesData()).filter(x => x.online);
+  const urls = ['/', '/sue', '/healers', '/services', '/shops', '/join', ...SV.map(x => '/services/' + x.slug), ...(ON.length ? ['/online', ...ON.map(x => '/online/' + x.slug)] : []), ...sts.map(s => '/shops/' + s.toLowerCase()), ...P.map(p => '/healer/' + healerSlug(p))];
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
     urls.map(u => `  <url><loc>${esc(BASE + u)}</loc></url>`).join('\n') + `\n</urlset>\n`;
 }
@@ -309,6 +396,9 @@ export async function pageFingerprints(req) {
   const SV = await servicesData();
   out.push({ url: BASE + '/services', fp: fp(['svc-v1', SV.map(x => [x.slug, x.healers.length])]) });
   for (const x of SV) if (x.healers.length) out.push({ url: BASE + '/services/' + x.slug, fp: fp(['svc-v1', x.name, x.healers.map(([sl, h]) => [sl, h.name, h.location])]) });
+  const ON = SV.filter(x => x.online);
+  if (ON.length) out.push({ url: BASE + '/online', fp: fp(['online-v1', ON.map(x => [x.slug, x.online.length])]) });
+  for (const x of ON) out.push({ url: BASE + '/online/' + x.slug, fp: fp(['online-v1', x.name, x.online.map(([sl, h, ts]) => [sl, h.name, h.location, ts.map(t => [t.details, t.price, t.delivery])])]) });
   const sts = [...new Set(S.map(s => s.state))].sort();
   out.push({ url: BASE + '/shops', fp: fp(sts.map(st => [st, S.filter(s => s.state === st).length])) });
   for (const st of sts) out.push({ url: BASE + '/shops/' + st.toLowerCase(), fp: fp(S.filter(s => s.state === st)) });
@@ -330,6 +420,8 @@ export default async function handler(req, res) {
     else if (t === 'healer') html = await healerPage(String(q.s || '').toLowerCase().slice(0, 80));
     else if (t === 'services' && q.s) html = await servicePage(String(q.s).toLowerCase().slice(0, 80));
     else if (t === 'services') html = await servicesIndex();
+    else if (t === 'online' && q.s) html = await onlinePage(String(q.s).toLowerCase().slice(0, 80));
+    else if (t === 'online') html = await onlineIndex();
     else if (t === 'shops' && q.st) html = await shopsState(req, String(q.st).toUpperCase().slice(0, 2));
     else if (t === 'shops') html = await shopsIndex(req);
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
