@@ -12,6 +12,7 @@
 <meta property="og:description" content="Your REAL connection to holistic wellness. Find and book holistic practitioners: Reiki, sound healing, breathwork, meditation and more.">
 <script src="/shops-data.js"></script>
 <script src="/schools-data.js"></script>
+<script src="/spas-data.js"></script>
 <script src="/events-data.js"></script>
 <script src="https://js.stripe.com/v3/" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
@@ -192,6 +193,7 @@ input[type=date],input[type=time]{min-width:0;max-width:100%;box-sizing:border-b
     <button class="nav-btn" id="nav-events" onclick="showPage('events')">Events</button>
     <button class="nav-btn" id="nav-shops" onclick="showPage('shops')">Shops</button>
     <button class="nav-btn" id="nav-schools" onclick="showPage('schools')">Schools &amp; Training</button>
+    <button class="nav-btn" id="nav-spas" onclick="showPage('spas')">Holistic Spas</button>
     <button class="nav-btn" id="nav-learn" onclick="showPage('learn')">Learn</button>
     <button class="nav-btn" id="nav-gifts" onclick="showPage('gifts')">Gift Certificates</button>
     <button class="nav-btn" id="nav-mybookings" onclick="showPage('mybookings')">My Bookings</button>
@@ -309,6 +311,23 @@ input[type=date],input[type=time]{min-width:0;max-width:100%;box-sizing:border-b
   <div id="school-msg" style="font-size:12px;color:#A990C9;margin-bottom:10px;display:none"></div>
   <div class="healer-grid" id="school-list"></div>
   <p class="text-soft" style="font-size:12px;margin-top:18px;line-height:1.6">Is this your school? To update or remove your listing, or to tell us about a school we're missing, email <a href="mailto:bookings.realsound@gmail.com" style="color:#6B4699">bookings.realsound@gmail.com</a>. Please contact each school directly for class dates and prices.</p>
+</div>
+</div>
+
+<!-- HOLISTIC SPAS -->
+<div id="page-spas" class="page">
+<div class="wrap">
+  <h2 style="font-weight:normal;font-size:24px;margin-bottom:6px;color:#2A1F3D">Holistic Spas</h2>
+  <p class="text-soft" style="margin-bottom:16px;font-size:14px;line-height:1.7">Salt caves, float spas, infrared saunas, cold plunges and Nordic spas. Search by name, town or what you're looking for, or enter a ZIP code to see the closest ones. More states are coming soon.</p>
+  <div class="zip-search">
+    <input id="spa-q" placeholder="Name, town, ZIP or salt cave, float, sauna..." maxlength="60" type="search" aria-label="Search holistic spas by name, town, ZIP code or what they offer" oninput="liveSpaSearch()" onkeydown="if(event.key==='Enter')searchSpas()"/>
+    <button class="zbtn" onclick="searchSpas()">Search</button>
+    <button class="zclear" onclick="clearSpas()">Clear</button>
+  </div>
+  <div id="spa-tags" class="mod-tags" style="margin-bottom:12px"></div>
+  <div id="spa-msg" style="font-size:12px;color:#A990C9;margin-bottom:10px;display:none"></div>
+  <div class="healer-grid" id="spa-list"></div>
+  <p class="text-soft" style="font-size:12px;margin-top:18px;line-height:1.6">Is this your spa? To update or remove your listing, to share your events on our calendar, or to tell us about a spa we're missing, email <a href="mailto:bookings.realsound@gmail.com" style="color:#6B4699">bookings.realsound@gmail.com</a>. Please contact each spa directly for hours, prices and bookings.</p>
 </div>
 </div>
 
@@ -665,6 +684,7 @@ async function loadFromServer(){
   checkNewsletterLink();
   checkShopPartnerLink();
   checkSchoolsLink();
+  checkSpasLink();
   checkRequestLink();
 }
 // Direct sign-up link: realholisticnetwork.com/join (or /?page=join) opens the Join page
@@ -742,6 +762,7 @@ function showPage(p){
   if(p==="events")renderEvents();
   if(p==="shops")renderShops();
   if(p==="schools")renderSchools();
+  if(p==="spas")renderSpas();
   if(p==="workplace")renderWorkplace();
   if(p==="request")renderRequest();
   if(p==="join")renderJoinPills();
@@ -898,6 +919,63 @@ function checkSchoolsLink(){
   var path=location.pathname.replace(/\/+$/,"").toLowerCase();
   if(path!=="/schools"&&!/[?&]page=schools\b/i.test(location.search))return;
   showPage("schools");window.scrollTo(0,0);
+}
+
+// ---------- Holistic spa directory (listing only) ----------
+var spaText="",spaZip="",spaOrigin=null,spaTag="";
+var SPA_TAGS=["Salt Cave & Halotherapy","Float Therapy","Infrared Sauna","Cold Plunge","Red Light Therapy","Nordic Spa & Bathhouse","Cryotherapy"];
+function searchSpas(){
+  var z=document.getElementById("spa-q").value.trim();
+  if(!z){clearSpas();return;}
+  if(!/^\d/.test(z)){spaZip="";spaOrigin=null;spaText=z.toLowerCase();renderSpas();return;}
+  if(!/^\d{5}$/.test(z)){toast("Please enter a 5-digit ZIP code","#C4727A");return;}
+  spaText="";
+  var msg=document.getElementById("spa-msg");msg.style.display="block";msg.textContent="Looking up ZIP "+z+"…";
+  zipToPlace(z).then(function(o){spaZip=z;spaOrigin=o;renderSpas();})
+  .catch(function(e){spaZip="";spaOrigin=null;renderSpas();msg.style.display="block";msg.textContent=e.message==="notfound"?"We couldn't find ZIP "+z+". Please check it and try again.":"ZIP search isn't working right now. Here are all our spas.";});
+}
+function liveSpaSearch(){
+  var z=document.getElementById("spa-q").value.trim();
+  if(/^\d/.test(z))return;
+  spaText=z.toLowerCase();spaZip="";spaOrigin=null;renderSpas();
+}
+function clearSpas(){spaText="";spaZip="";spaOrigin=null;spaTag="";var q=document.getElementById("spa-q");if(q)q.value="";renderSpas();}
+function pickSpaTag(i){var t=i<0?"":SPA_TAGS[i];spaTag=(spaTag===t)?"":t;renderSpas();}
+function renderSpas(){
+  var all=(typeof SPAS!=="undefined"?SPAS:[]);
+  var tb=document.getElementById("spa-tags");
+  if(tb)tb.innerHTML='<button class="mod-tag" style="cursor:pointer;border:none;'+(spaTag?'':'background:#6B4699;color:#fff')+'" onclick="pickSpaTag(-1)">All</button>'+SPA_TAGS.map(function(t,i){return '<button class="mod-tag" style="cursor:pointer;border:none;'+(spaTag===t?'background:#6B4699;color:#fff':'')+'" onclick="pickSpaTag('+i+')">'+escHtml(t)+'</button>';}).join("");
+  var list=all.map(function(s){var c={};for(var k in s)c[k]=s[k];c.mi=spaOrigin?milesBetween(spaOrigin.lat,spaOrigin.lng,s.lat,s.lng):null;return c;});
+  if(spaTag)list=list.filter(function(s){return (s.tags||[]).indexOf(spaTag)>-1;});
+  var total=list.length,near=0;
+  if(spaOrigin){list.sort(function(a,b){return a.mi-b.mi;});near=list.filter(function(s){return s.mi<=30;}).length;list=list.slice(0,Math.max(near,5));}
+  else list.sort(function(a,b){return a.state.localeCompare(b.state)||a.town.localeCompare(b.town)||a.name.localeCompare(b.name);});
+  if(spaText){var words=spaText.split(/[\s,]+/).filter(Boolean);list=list.filter(function(s){var hay=(s.name+" "+s.town+" "+s.state+" "+(s.address||"")+" "+s.offers+" "+(s.tags||[]).join(" ")).toLowerCase();return words.every(function(w){return hay.indexOf(w)>-1;});});}
+  var what=spaTag?spaTag.toLowerCase()+" spot":"spa";
+  var msg=document.getElementById("spa-msg");
+  if(spaOrigin){msg.style.display="block";msg.textContent=(near?near+" "+what+(near>1?"s":"")+" within 30 miles of "+spaZip+" ("+spaOrigin.label+"). ":"No "+what+"s within 30 miles of "+spaZip+" yet, so here are the closest. ")+"Distances are approximate. Clear the search to see all "+total+".";}
+  else if(spaText){msg.style.display="block";msg.textContent=list.length?list.length+" spa"+(list.length>1?"s":"")+" matching “"+spaText+"”. Clear the search to see all.":"No spas match “"+spaText+"” yet. We're adding more every week.";}
+  else if(spaTag){msg.style.display="block";msg.textContent=list.length+" "+what+(list.length>1?"s":"")+". Tap All to see every spa.";}
+  else msg.style.display="none";
+  document.getElementById("spa-list").innerHTML=list.map(function(s){
+    var tel=s.phone?'<a href="tel:'+escHtml(s.phone.replace(/[^\d]/g,"").slice(0,10))+'" style="color:#6B4699;font-size:13px">'+ico('phone',14)+' '+escHtml(s.phone)+'</a>':'';
+    var mapQ=encodeURIComponent(s.address||(s.name+", "+s.town+", "+s.state));
+    var tags=(s.tags||[]).map(function(t){return '<span class="mod-tag">'+escHtml(t)+'</span>';}).join("");
+    return '<div class="card" style="display:flex;flex-direction:column;gap:6px">'
+      +(s.mi!=null?'<div style="font-size:11px;letter-spacing:.12em;color:#C9922A;font-weight:bold">ABOUT '+(s.mi<1?'1':Math.round(s.mi))+' MILE'+(Math.round(s.mi)>1?'S':'')+' AWAY</div>':'')
+      +'<div style="font-weight:bold;font-size:17px;color:#2A1F3D">'+escHtml(s.name)+'</div>'
+      +'<div style="font-size:13px;color:#6B4699">'+ico('pin',14)+' '+escHtml(s.address||(s.town+", "+s.state))+'</div>'
+      +(tags?'<div class="mod-tags">'+tags+'</div>':'')
+      +'<div class="text-soft" style="font-size:13px;line-height:1.6">'+escHtml(s.offers)+'</div>'
+      +'<div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:4px">'+tel+'<a href="https://www.google.com/maps/search/?api=1&query='+mapQ+'" target="_blank" rel="noopener" style="color:#6B4699;font-size:13px">Directions ↗</a></div>'
+      +'</div>';
+  }).join("");
+}
+// Direct link: realholisticnetwork.com/spas opens the Holistic Spas page
+function checkSpasLink(){
+  var path=location.pathname.replace(/\/+$/,"").toLowerCase();
+  if(path!=="/spas"&&!/[?&]page=spas\b/i.test(location.search))return;
+  showPage("spas");window.scrollTo(0,0);
 }
 
 function renderHome(){
