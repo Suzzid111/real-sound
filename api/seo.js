@@ -377,7 +377,7 @@ async function sitemap(req) {
   const sts = [...new Set(S.map(s => s.state))].sort();
   const SV = (await servicesData()).filter(x => x.healers.length);
   const ON = (await servicesData()).filter(x => x.online);
-  const urls = ['/', '/sue', '/healers', '/services', '/shops', '/join', ...SV.map(x => '/services/' + x.slug), ...(ON.length ? ['/online', ...ON.map(x => '/online/' + x.slug)] : []), ...sts.map(s => '/shops/' + s.toLowerCase()), ...P.map(p => '/healer/' + healerSlug(p))];
+  const urls = ['/', '/sue', '/healers', '/services', '/shops', '/spas', '/join', ...SV.map(x => '/services/' + x.slug), ...(ON.length ? ['/online', ...ON.map(x => '/online/' + x.slug)] : []), ...sts.map(s => '/shops/' + s.toLowerCase()), ...P.map(p => '/healer/' + healerSlug(p))];
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
     urls.map(u => `  <url><loc>${esc(BASE + u)}</loc></url>`).join('\n') + `\n</urlset>\n`;
 }
