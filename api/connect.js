@@ -23,6 +23,10 @@ export default async function handler(req, res) {
       // The practitioner's country decides which kind of Stripe account they get
       // (a U.S. account needs a U.S. SSN and bank; a New Zealand one needs a NZ bank, etc.).
       const country = /^[A-Z]{2}$/.test(String(body.country || '')) ? body.country : 'US';
+      // Stripe's "extended network" countries (served through Paystack) can't get a Stripe account here.
+      if (['ZA', 'NG', 'KE', 'GH', 'CI'].indexOf(country) > -1) {
+        return res.json({ ok: false, error: `Sorry, Stripe can't open an account for your country through REAL Holistic Network yet.` });
+      }
       // Started with the wrong country and not finished yet? Start over with the right one.
       if (c && c.id && !c.charges && (c.country || 'US') !== country) {
         await logNote(`💳 ${p.name} restarted Stripe setup for ${country} (was ${c.country || 'US'})`);
