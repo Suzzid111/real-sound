@@ -1,6 +1,6 @@
 // api/cron-reminders.js — runs once a day (see "crons" in vercel.json).
 // Emails the client and the healer the day before each confirmed session.
-import { loadBookings, saveBookings, loadHealers, saveHealers, payAccount, healerWelcomeEmail, healerStripeReminderEmail, healerOnlineNewsEmail, NEW_HEALER_EMAILS_SINCE, loadShops, saveShops, sendPartnerConfirm, sendNotice, sessionWhen, logNote, todayET, releaseSlot, newToken, trackedNotice } from './_lib.js';
+import { loadBookings, saveBookings, loadHealers, saveHealers, payAccount, healerWelcomeEmail, healerWelcomeAllEmail, healerStripeReminderEmail, healerOnlineNewsEmail, NEW_HEALER_EMAILS_SINCE, loadShops, saveShops, sendPartnerConfirm, sendNotice, sessionWhen, logNote, todayET, releaseSlot, newToken, trackedNotice } from './_lib.js';
 import { stripe } from './_bookings.js';
 import { releaseBookingGifts, giftBackLine } from './_gifts.js';
 import { ensureKeys, manageLink, clientWhen, sessionEnd, SITE } from './_manage.js';
@@ -86,7 +86,7 @@ export default async function handler(req, res) {
         // (new practitioners learn about it in the dashboard). Only after their welcome is done.
         else if (!h.onlineNewsSent && (h.joinedAt || '').slice(0, 10) < '2026-12-12' && (!isNew || h.welcomeSent)) { mail = healerOnlineNewsEmail(h); mark = 'onlineNewsSent'; kind = 'online'; }
         // Dec 14, 2026: Sue's new welcome letter, sent once to every practitioner who joined before it went live.
-        else if (!h.welcome2Sent && (!isNew || h.welcomeSent)) { mail = healerWelcomeEmail(h); mark = 'welcome2Sent'; kind = 'welcome2'; }
+        else if (!h.welcome2Sent && (!isNew || h.welcomeSent)) { mail = healerWelcomeAllEmail(h); mark = 'welcome2Sent'; kind = 'welcome2'; }
         else if (!payAccount(h) && days >= 3 && !h.stripeNudge1) { mail = healerStripeReminderEmail(h, 1); mark = 'stripeNudge1'; kind = 'stripe1'; }
         else if (!payAccount(h) && h.stripeNudge1 && since1 >= 4 && !h.stripeNudge2) { mail = healerStripeReminderEmail(h, 2); mark = 'stripeNudge2'; kind = 'stripe2'; }
         if (!mail) continue;

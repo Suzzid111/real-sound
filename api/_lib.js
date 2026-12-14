@@ -532,21 +532,8 @@ export const NEW_HEALER_EMAILS_SINCE = '2026-11-20';
 const STRIPE_SAFE = 'About Stripe: it is the same secure payment system used by Amazon, Shopify and millions of small businesses, and a Stripe account is free. Stripe asks for your ID and bank details because the law requires it to confirm who you are before it can send you money. REAL Holistic Network never sees your full Social Security number or bank account number. Stripe keeps them safe and pays you directly.';
 const SIGNOFF = '\n\nQuestions? Email us at bookings.realsound@gmail.com.\n\nWith gratitude,\nSue\nFounder, REAL Holistic Network\nFind. Book. Heal.';
 const firstName = p => String(p.name || '').trim().split(/\s+/)[0] || 'there';
-// Dec 14, 2026: Sue's own welcome letter (all options explained).
-export function healerWelcomeEmail(p) {
-  return {
-    subject: `Welcome to REAL Holistic Network, ${firstName(p)}! 🌿`,
-    text: `Hi ${firstName(p)},
-
-Welcome to REAL Holistic Network! I'm so happy you're here. 💜
-
-I started REAL Holistic Network with a simple dream: to help holistic practitioners build, grow, and sustain businesses doing the work they love. I know how much heart, time, and energy you put into helping others, and I wanted to create a place where you could feel supported, connected, and seen.
-
-You're one of our Founding Practitioners, which means you're part of the very beginning of something special. As a Founding Practitioner, you have no monthly subscription fee for your first year. I'm so grateful you're helping us build this network.
-
-I want to make sure you get the most out of your membership, so here are a few things you can do to get started.
-
-Let's get your profile ready!
+function welcomeGuide(p) {
+  return `Let's get your profile ready!
 
 1. Complete your practitioner profile
 
@@ -614,7 +601,53 @@ A few more things I think you'll love
 * You can manage your bookings right from your practitioner dashboard.
 * Our network is growing, and we're working every day to bring more visibility to holistic practitioners, shops, schools, and events.
 
-I have a big dream for REAL Holistic Network. I want to see practitioners thriving, connecting with one another, and building businesses that allow them to live the lives they deserve.
+`;
+}
+// Dec 14, 2026: one-time version for practitioners who joined before the new letter (Sue's own wording).
+export function healerWelcomeAllEmail(p) {
+  return {
+    subject: `${firstName(p)}, here's everything your REAL Holistic Network listing includes 💜`,
+    text: `Hi ${firstName(p)},
+
+I'm so happy you're part of REAL Holistic Network! 💜
+
+As we're growing our network, I want to make sure every practitioner knows about all the tools and opportunities available to them. You may not have had a chance to explore everything your listing includes, so I wanted to put it all in one place for you.
+
+From your FREE booking calendar to your personal referral link, there are so many ways REAL Holistic Network can help you grow your practice and connect with new clients.
+
+I've put together a little guide below to help you get the most out of your listing.
+
+${welcomeGuide(p)}I hope you'll take a few minutes to explore everything available to you. And if you ever need help, have questions, or have an idea you'd like to share, please email us at bookings.realsound@gmail.com. I'm always happy to hear from you!
+
+You can log in anytime at https://realholisticnetwork.com (tap "Practitioner Login").
+
+Thank you for being part of this growing community. It truly means so much to me.
+
+With gratitude,
+
+Sue Downing
+Founder, REAL Holistic Network
+
+My dream is to help practitioners live their dream.
+
+Find. Book. Heal. 💜`
+  };
+}
+// Dec 14, 2026: Sue's own welcome letter (all options explained).
+export function healerWelcomeEmail(p) {
+  return {
+    subject: `Welcome to REAL Holistic Network, ${firstName(p)}! 🌿`,
+    text: `Hi ${firstName(p)},
+
+Welcome to REAL Holistic Network! I'm so happy you're here. 💜
+
+I started REAL Holistic Network with a simple dream: to help holistic practitioners build, grow, and sustain businesses doing the work they love. I know how much heart, time, and energy you put into helping others, and I wanted to create a place where you could feel supported, connected, and seen.
+
+You're one of our Founding Practitioners, which means you're part of the very beginning of something special. As a Founding Practitioner, you have no monthly subscription fee for your first year. I'm so grateful you're helping us build this network.
+
+I want to make sure you get the most out of your membership, so here are a few things you can do to get started.
+
+${welcomeGuide(p)}I have a big dream for REAL Holistic Network. I want to see practitioners thriving, connecting with one another, and building businesses that allow them to live the lives they deserve.
 
 And I want you to know that you're not just a name on a directory. You're part of the community we're building.
 
