@@ -1,10 +1,32 @@
 // api/t.js — email open / click tracking (see trackedNotice in _lib.js).
 // /api/t?o=<code>          -> invisible 1x1 picture, records "opened"
 // /api/t?c=<code>&u=<link> -> records "clicked", then sends them on to the link
-import { redis } from './_lib.js';
+import { redis, todayET } from './_lib.js';
 
 const GIF = Buffer.from('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', 'base64');
 const SITE = 'https://realholisticnetwork.com';
+
+// ---------- Growth tracking (visits, profile views, booking steps) ----------
+// /api/t?e=<event>&s=<source>&p=<practitionerId>&pa=<landing path>
+// Counts go into one Redis hash per day: rs:stats:YYYY-MM-DD (kept ~13 months).
+// No names, emails or IP addresses are stored, only counts.
+const EVENTS = ['visit', 'profile', 'review', 'booked', 'request', 'online'];
+const BOT = /bot|crawl|spider|slurp|preview|facebookexternalhit|embedly|headless|lighthouse|monitor|curl|wget|python|vercel/i;
+const clean = (v, n) => String(v || '').toLowerCase().replace(/[^a-z0-9/_.-]/g, '').slice(0, n);
+async function countEvent(q, req) {
+  const e = clean(q.e, 12);
+  if (!EVENTS.includes(e)) return;
+  if (BOT.test(String((req.headers || {})['user-agent'] || ''))) return;
+  const src = clean(q.s, 30) || 'direct';
+  const key = 'rs:stats:' + todayET();
+  const cmds = [['HINCRBY', key, e, 1], ['HINCRBY', key, e + '|s|' + src, 1]];
+  const pid = clean(q.p, 40);
+  if (pid) cmds.push(['HINCRBY', key, e + '|p|' + pid, 1]);
+  const pa = clean(q.pa, 60);
+  if (e === 'visit' && pa) cmds.push(['HINCRBY', key, 'visit|pa|' + pa, 1]);
+  cmds.push(['EXPIRE', key, 400 * 86400]);
+  for (const c of cmds) await redis(c);
+}
 
 async function mark(code, field) {
   if (!/^[a-f0-9]{24}$/.test(code)) return;
@@ -20,6 +42,12 @@ async function mark(code, field) {
 
 export default async function handler(req, res) {
   const q = req.query || {};
+  if (q.e) {
+    try { await countEvent(q, req); } catch (e) {}
+    res.setHeader('Cache-Control', 'no-store');
+    res.statusCode = 204;
+    return res.end();
+  }
   if (q.c) {
     try { await mark(String(q.c), 'click'); } catch (e) {}
     // only ever send people to our own site (never anywhere else)

@@ -26,6 +26,21 @@ export default async function handler(req, res) {
 
     switch (body.action) {
       case 'all': break;
+      case 'growth': {
+        // Daily counts from /api/t (last 35 days, newest first)
+        const days = [];
+        const now = Date.now();
+        for (let i = 0; i < 35; i++) days.push(new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(now - i * 86400000)));
+        const uniq = [...new Set(days)];
+        const rows = await Promise.all(uniq.map(d => redis(['HGETALL', 'rs:stats:' + d]).catch(() => [])));
+        const growth = uniq.map((d, i) => {
+          const r = rows[i] || [], o = {};
+          if (Array.isArray(r)) for (let k = 0; k < r.length; k += 2) o[r[k]] = +r[k + 1] || 0;
+          else Object.assign(o, r);
+          return { day: d, counts: o };
+        });
+        return res.json({ ok: true, growth });
+      }
       case 'testEmail': {
         const ok = await alertOwner('✅ Test alert from your admin panel', ['If you got this, new-signup alerts are working.']);
         return res.json({ ok, error: ok ? '' : 'The email could not be sent. Check EMAILJS_PRIVATE_KEY in Vercel.' });

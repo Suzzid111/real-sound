@@ -226,6 +226,7 @@ input[type=date],input[type=time]{min-width:0;max-width:100%;box-sizing:border-b
     <div class="explore-card"><div class="explore-ic"><svg class="ico" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.2em;flex-shrink:0;color:#C9922A"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></div><div class="explore-title">Community Events</div><div class="explore-text">Join local circles, workshops and gatherings hosted by practitioners and shops in your area.</div><div class="explore-btns"><button class="btn btn-gold" onclick="showPage('events');window.scrollTo(0,0)">See Events</button></div></div>
   </div>
   <script>(function(){var n=(window.SHOPS||[]).length,el=document.getElementById("shop-count");if(el&&n>=100)el.textContent=(Math.floor(n/100)*100).toLocaleString("en-US")+"+";})();</script>
+  <div id="home-online" class="card card-purple" style="display:none;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin:6px 0 28px"></div>
   <div class="stats" id="home-stats"></div>
   <p style="text-align:center;font-size:15px;color:#4A3A63;margin:6px 0 30px;line-height:1.8">Are you a practitioner, shop or event host?<br><a href="#" onclick="showPage('join');window.scrollTo(0,0);return false" style="color:#6B4699;font-weight:bold">Join as a practitioner</a> &nbsp;·&nbsp; <a href="#" onclick="openShopPartner('register');return false" style="color:#6B4699;font-weight:bold">List your shop or event</a></p>
   <div class="section-title" style="font-size:15px;font-weight:bold">WHAT WE OFFER</div>
@@ -528,6 +529,8 @@ input[type=date],input[type=time]{min-width:0;max-width:100%;box-sizing:border-b
     <div id="admin-owner-controls" style="display:none;margin-bottom:20px"></div>
     <div class="section-title">🔔 RECENT ACTIVITY</div>
     <div id="admin-notes" style="margin-bottom:24px"></div>
+    <div class="section-title">📈 GROWTH REPORT <span class="text-soft" style="font-size:11px;letter-spacing:0;text-transform:none">(counting started Dec 14, 2026)</span></div>
+    <div id="admin-growth" style="margin-bottom:24px"><button class="btn btn-purple" style="font-size:12px;padding:8px 16px" onclick="loadGrowth()">Show my growth report</button></div>
     <div class="section-title">📬 EMAILS TO HEALERS <span class="text-soft" style="font-size:11px;letter-spacing:0;text-transform:none">(welcome + Stripe reminders)</span></div>
     <div id="admin-email-tracking" style="margin-bottom:24px"></div>
     <div class="dash-grid" id="admin-stats"></div>
@@ -651,6 +654,38 @@ var zipFilter="";var nameFilter="";var wFilter="all";
 function lsGet(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}}
 function lsSet(k,v){} // private data is no longer cached in the browser
 var AUTH_TOKEN=null,ADMIN_TOKEN=null,MYB=[],ADMIN_DATA=null;
+// ---------- Growth tracking: counts only (no names, emails or IPs) ----------
+// Where did this visitor come from? Add ?from=threads (or any word) to links you post.
+var RHN_SRC=(function(){
+  try{var saved=sessionStorage.getItem("rhn_src");if(saved)return saved;}catch(e){}
+  var f="";
+  try{
+    var q=new URLSearchParams(location.search);
+    f=(q.get("from")||q.get("utm_source")||"").toLowerCase().replace(/[^a-z0-9-]/g,"").slice(0,30);
+    if(!f&&q.get("src")==="share")f="practitioner-link";
+    if(!f&&document.referrer){
+      var h=new URL(document.referrer).hostname.replace(/^www\./,"");
+      if(h.indexOf("realholisticnetwork")<0&&h.indexOf("realsoundhealing")<0){
+        var map=[["threads","threads"],["facebook","facebook"],["fb.","facebook"],["instagram","instagram"],["tiktok","tiktok"],["google","google"],["bing","bing"],["chatgpt","chatgpt"],["openai","chatgpt"],["perplexity","perplexity"],["claude.ai","claude"],["gemini","gemini"],["duckduckgo","duckduckgo"],["yahoo","yahoo"],["linkedin","linkedin"],["pinterest","pinterest"],["mail.","email"]];
+        for(var i=0;i<map.length;i++){if(h.indexOf(map[i][0])>-1){f=map[i][1];break;}}
+        if(!f)f=h.replace(/[^a-z0-9.-]/g,"").slice(0,30);
+      }
+    }
+  }catch(e){}
+  f=f||"direct";
+  try{sessionStorage.setItem("rhn_src",f);}catch(e){}
+  return f;
+})();
+function rhnNoTrack(){try{return localStorage.getItem("rhn_notrack")==="1";}catch(e){return false;}}
+function track(ev,pid){
+  if(rhnNoTrack())return;
+  var u="/api/t?e="+encodeURIComponent(ev)+"&s="+encodeURIComponent(RHN_SRC)+(pid?"&p="+encodeURIComponent(pid):"")+(ev==="visit"?"&pa="+encodeURIComponent(location.pathname.toLowerCase()):"");
+  try{if(navigator.sendBeacon&&navigator.sendBeacon(u))return;}catch(e){}
+  try{fetch(u,{method:"POST",keepalive:true});}catch(e){}
+}
+// Sue, team admins and logged-in practitioners don't count as visitors (on this device).
+function stopTrackingMe(){try{localStorage.setItem("rhn_notrack","1");}catch(e){}}
+(function(){try{if(!sessionStorage.getItem("rhn_v")){sessionStorage.setItem("rhn_v","1");track("visit");}}catch(e){track("visit");}})();
 try{localStorage.removeItem("rs:p");localStorage.removeItem("rs:b");}catch(e){}
 async function api(path,body,token){
   try{
@@ -979,8 +1014,35 @@ function checkSpasLink(){
   showPage("spas");window.scrollTo(0,0);
 }
 
+// Homepage: "Book online from anywhere" — lists only services that practitioners
+// really offer online (Zoom or by email). Hidden if nobody offers any.
+function renderHomeOnline(){
+  var el=document.getElementById("home-online");if(!el)return;
+  var seen={},list=[],people=0;
+  P.forEach(function(p){
+    var has=false;
+    getTiers(p).forEach(function(t){var d=tierDelivery(t);if(d==="online"||d==="email"){has=true;var sv=t.service||"";if(sv&&!seen[sv]){seen[sv]=1;list.push(sv);}}});
+    if(has)people++;
+  });
+  if(!people){el.style.display="none";return;}
+  var names=list.slice(0,6).join(", ")+(list.length>6?" and more":"");
+  el.innerHTML='<div style="flex:1;min-width:220px"><div style="font-size:21px;font-weight:bold;color:#2A1F3D;margin-bottom:6px">Book online, from anywhere</div>'
+    +'<div style="font-size:16px;line-height:1.6;color:#4A3A63">No practitioner near you? Many sessions happen on Zoom or by email, so you can book from home, wherever you live.'+(names?' <span style="color:#6B4699">'+escHtml(names)+'.</span>':'')+'</div></div>'
+    +'<button class="btn btn-gold" onclick="openOnline()">See online sessions →</button>';
+  el.style.display="flex";
+}
+function openOnline(){
+  track("online");
+  zipFilter="";nameFilter="";mFilter="All";wFilter="online";
+  showPage("find");
+  var ws=document.getElementById("where-select");if(ws)ws.value="online";
+  var zi=document.getElementById("zip-input");if(zi)zi.value="";
+  renderFind();
+  window.scrollTo(0,0);
+}
 function renderHome(){
   renderHomeServices();
+  renderHomeOnline();
   // Public counts stay hidden until they reach these milestones, then show automatically.
   var SHOW_HEALERS_AT=50, SHOW_BOOKINGS_AT=100;
   var hs=P.length>=SHOW_HEALERS_AT?'<div class="stat"><div class="stat-num">'+P.length+'</div><div class="stat-label">Practitioners</div></div>':'<div class="stat"><div class="stat-num">'+ico('pin',28)+'</div><div class="stat-label">Practitioners nationwide</div></div>';
@@ -1043,6 +1105,7 @@ function updateBkTierPrice(){
 function openBooking(id){
   selP=P.find(function(p){return p.id===id;});
   if(!selP)return;
+  track("profile",selP.id);
   BK_GIFTS=[];
   var tiers=getTiers(selP);
   selTier=tiers[0];
@@ -1087,6 +1150,7 @@ function bkStep2(){
   document.getElementById("bk-step2").innerHTML='<div class="card"><h3 style="font-weight:normal;color:#2A1F3D;margin-bottom:20px">Review your booking</h3>'+conflictWarning+''+rows.map(function(r){return '<div class="review-row"><span class="review-key">'+r[0].toUpperCase()+'</span><span style="color:#2A1F3D">'+r[1]+'</span></div>';}).join("")+'<div style="display:flex;justify-content:space-between;padding:12px 0;font-size:17px;font-weight:bold"><span class="text-gold">TOTAL</span><span class="text-gold">$'+tot+'</span></div><div class="disclaimer-box"><label class="disclaimer-label"><input type="checkbox" id="b-agreed" style="margin-top:3px;accent-color:#6B4699"><span class="disclaimer-text">Your card is charged only after the practitioner confirms. Cancellation policy: cancel at least 24 hours before your session for a full refund; later cancellations and no-shows are not refunded. You can cancel anytime with the link in your email, or under My Bookings. I understand that REAL Holistic Network is a marketplace platform. REAL Holistic Network is not responsible for the conduct or services of any practitioner. By confirming I agree that REAL Holistic Network bears no liability for any injury or damage arising from this session.</span></label></div><label style="display:flex;gap:8px;align-items:flex-start;font-size:12px;color:#7A6E8A;margin:4px 0 12px;cursor:pointer"><input type="checkbox" id="b-news" style="width:auto;margin-top:2px;accent-color:#6B4699"><span>Send me healing tips, events and offers from REAL Holistic Network (optional, unsubscribe anytime)</span></label>'+(wait?'<div class="disclaimer-box" style="background:#FBF6EC"><span style="font-size:13px;color:#4A3F5C;line-height:1.7">'+escHtml(selP.name)+' is finishing their payment setup. Send your request now and we\'ll hold your time. As soon as they\'re ready (within 2 days), we\'ll email you a secure link to pay. <strong>No card is needed now</strong>, and you\'re never charged until '+escHtml(selP.name)+' confirms.</span></div>':'<div id="bk-gift"></div><div class="stripe-box" id="bk-card-box"><div style="font-size:11px;letter-spacing:.1em;color:#6B4699;margin-bottom:10px">PAYMENT DETAILS</div><div id="card-element"></div><div style="font-size:10px;color:#A990C9;margin-top:8px;text-align:center">'+ico('lock',11)+' Secured by Stripe</div></div>')+'<div id="card-errors"></div><div style="display:flex;gap:10px;margin-top:8px"><button class="btn btn-ghost" style="flex:1" onclick="bkStep1()">Edit</button><button class="btn btn-gold" id="pay-btn" style="flex:2;padding:14px;font-size:15px" onclick="confirmBooking()">'+bkPayLabel()+'</button></div></div>';
   document.getElementById("bk-step1").style.display="none";
   document.getElementById("bk-step2").style.display="block";
+  track("review",selP.id);
   if(wait)return;
   renderBkGift();
   ensureStripe(selP.payAcct||'');
@@ -1144,6 +1208,7 @@ async function confirmBooking(){
     document.getElementById("bk-step2").style.display="none";
     document.getElementById("bk-step3").innerHTML='<div class="card card-gold" style="text-align:center;padding:36px"><div style="font-size:52px;margin-bottom:16px">'+ico('check',48,'#C9922A')+'</div><h2 class="text-gold" style="font-weight:normal;margin-bottom:10px">Request Sent!</h2><p class="text-soft" style="margin-bottom:8px;line-height:1.7;font-size:14px">'+escHtml(selP.name)+' will confirm soon. We emailed you a copy of your request.</p><p class="text-soft" style="margin-bottom:24px;font-size:13px">'+(gplan.total?(gplan.total>=tot?'Your gift certificate covers this session. If they can\'t make it, the money goes right back on your code.':'Your gift certificate covers $'+gplan.total+'. Your card will be charged $'+(tot-gplan.total)+' once they accept.'):'Your card will be charged once they accept.')+'</p>'+(saved.booking.manageCode?'<button class="btn btn-purple" style="margin:0 6px 8px 0" onclick="openManage(\''+saved.booking.manageCode+'\')">View or cancel my booking</button>':'')+'<button class="btn btn-outline" onclick="showPage(\'find\')">Back to practitioners</button></div>';
     document.getElementById("bk-step3").style.display="block";
+    track("booked",selP.id);
     toast("Booking request sent!");
   }catch(e){
     releaseHold();btn.disabled=false;btn.textContent=bkPayLabel();
@@ -1162,6 +1227,7 @@ async function sendWaitingRequest(btn,useSlot,releaseHold){
     document.getElementById("bk-step2").style.display="none";
     document.getElementById("bk-step3").innerHTML='<div class="card card-gold" style="text-align:center;padding:36px"><div style="font-size:52px;margin-bottom:16px">'+ico('check',48,'#C9922A')+'</div><h2 class="text-gold" style="font-weight:normal;margin-bottom:10px">Request Sent!</h2><p class="text-soft" style="margin-bottom:8px;line-height:1.7;font-size:14px">Your time is being held. '+escHtml(selP.name)+' is finishing their payment setup, and we\'ll email you a secure link to pay as soon as they\'re ready.</p><p class="text-soft" style="margin-bottom:24px;font-size:13px">Nothing has been charged. Your card is only charged once '+escHtml(selP.name)+' confirms.</p>'+(saved.booking.manageCode?'<button class="btn btn-purple" style="margin:0 6px 8px 0" onclick="openManage(\''+saved.booking.manageCode+'\')">View or cancel my request</button>':'')+'<button class="btn btn-outline" onclick="showPage(\'find\')">Back to practitioners</button></div>';
     document.getElementById("bk-step3").style.display="block";
+    track("booked",selP.id);
     toast("Booking request sent!");
   }catch(e){releaseHold();btn.disabled=false;btn.textContent=bkPayLabel();toast("Something went wrong. Please try again.","#C4727A");}
 }
@@ -1214,7 +1280,7 @@ async function submitJoin(){
   var src=getSrc();
   var j=await api("/api/auth",{action:"signup",name:name,email:email,password:pass,location:loc,zip:zip,bio:bio,calendlyUrl:calendly,sessionTypes:jTiers.slice(),instruments:jInstr.slice(),venueTypes:jVenues.slice(),modalities:jMods.slice(),source:src,heardFrom:heard,heardOther:heardOther,agreedTerms:true,agreedPayTerms:true,payTermsVersion:PAY_TERMS_VERSION});
   if(!j.ok){joinErr(j.error||"Sign up failed. Please try again.",/email/i.test(j.error||"")?"j-email":null);return;}
-  AUTH_TOKEN=j.token;curUser=j.healer;MYB=j.bookings||[];
+stopTrackingMe();  AUTH_TOKEN=j.token;curUser=j.healer;MYB=j.bookings||[];
   jMods=[];jInstr=[];jVenues=[];jTiers=[];
   refreshPublic();
   toast("Welcome to REAL Holistic Network! ✨");showJoin(2);
@@ -1238,7 +1304,7 @@ async function doLogin(){
   if(!email||!pass){err.textContent="Please enter your email and password.";err.style.display="block";return;}
   var j=await api("/api/auth",{action:"login",email:email,password:pass});
   if(!j.ok){err.textContent=j.error||"Email or password not recognised.";err.style.display="block";return;}
-  AUTH_TOKEN=j.token;curUser=j.healer;MYB=j.bookings||[];
+stopTrackingMe();  AUTH_TOKEN=j.token;curUser=j.healer;MYB=j.bookings||[];
   err.style.display="none";document.getElementById("p-password").value="";renderLogin();
   api("/api/healer",{action:"me"},AUTH_TOKEN).then(function(m){if(m.ok){MYB=m.bookings||MYB;MYREVIEWS=m.reviews||[];MYEVENTS=m.events||[];}});
   if(needsPayTerms(curUser))showPayTermsGate();else if(needsTermsNotice(curUser))showTermsNotice();else if(curUser.mustChangePassword)showChangePwGate();
@@ -1591,6 +1657,7 @@ async function checkAdmin(){
 async function adminCall(body){
   var j=await api("/api/admin",body,ADMIN_TOKEN);
   if(!j.ok){toast(j.error||"Something went wrong. Please try again.","#C4727A");return false;}
+  stopTrackingMe();
   ADMIN_DATA=j;curAdminRole=j.role;if(Array.isArray(j.services)&&j.services.length)MODS=j.services;return true;
 }
 
@@ -3180,6 +3247,7 @@ async function sendRequest(){
   var j=await api("/api/community",r);
   btn.disabled=false;
   if(!j.ok){toast(j.error,"#C4727A");return;}
+  track("request");
   var what=r.service==="Not sure yet"?"practitioners":escHtml(r.service)+" practitioners";
   var body;
   if(M.length){
@@ -3193,6 +3261,36 @@ async function sendRequest(){
   window.scrollTo({top:0,behavior:"smooth"});
 }
 
+// ---------------- admin: growth report (from /api/t counts) ----------------
+async function loadGrowth(){
+  var el=document.getElementById("admin-growth");el.innerHTML='<p class="text-soft">Loading…</p>';
+  var j=await api("/api/admin",{action:"growth"},ADMIN_TOKEN);
+  if(!j.ok){el.innerHTML='<p class="text-soft">'+escHtml(j.error||"Couldn't load the report.")+'</p><button class="btn btn-purple" style="font-size:12px;padding:8px 16px" onclick="loadGrowth()">Try again</button>';return;}
+  var G=j.growth||[];
+  function sum(from,to,key){var n=0;for(var i=from;i<to&&i<G.length;i++)n+=+(G[i].counts[key]||0);return n;}
+  function group(type,ev,to){var o={};for(var i=0;i<to&&i<G.length;i++){var c=G[i].counts;for(var k in c){var pre=ev+"|"+type+"|";if(k.indexOf(pre)===0){var nm=k.slice(pre.length);o[nm]=(o[nm]||0)+(+c[k]||0);}}}return Object.keys(o).map(function(k){return [k,o[k]];}).sort(function(a,b){return b[1]-a[1];});}
+  var rows=[["visit","Visitors"],["profile","Practitioner pages opened"],["online","Clicked \"See online sessions\""],["review","Reached the booking review step"],["booked","Booking requests sent"],["request","\"Tell us what you need\" requests"]];
+  var th='style="text-align:left;padding:6px 8px;border-bottom:1px solid #E6DDF0;font-size:12px;color:#6B5A85"';
+  var thr='style="text-align:right;padding:6px 8px;border-bottom:1px solid #E6DDF0;font-size:12px;color:#6B5A85"';
+  var td='style="padding:6px 8px;border-bottom:1px solid #F1ECF7;font-size:14px"';
+  var tdn='style="padding:6px 8px;border-bottom:1px solid #F1ECF7;font-size:14px;text-align:right"';
+  var h='<div class="card" style="overflow-x:auto"><table style="width:100%;border-collapse:collapse"><tr><th '+th+'></th><th '+thr+'>This week</th><th '+thr+'>Last week</th><th '+thr+'>Last 30 days</th></tr>'
+    +rows.map(function(r){return '<tr><td '+td+'>'+r[1]+'</td><td '+tdn+'><b>'+sum(0,7,r[0])+'</b></td><td '+tdn+'>'+sum(7,14,r[0])+'</td><td '+tdn+'>'+sum(0,30,r[0])+'</td></tr>';}).join("")
+    +'</table><p class="text-soft" style="font-size:12px;margin-top:8px">"This week" = today and the 6 days before. Your own visits on devices where you logged in are not counted.</p></div>';
+  function list(title,arr,label,empty){
+    return '<div class="card"><div style="font-weight:bold;color:#2A1F3D;margin-bottom:8px">'+title+'</div>'+(arr.length?arr.slice(0,10).map(function(x){return '<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid #F1ECF7;font-size:14px"><span>'+escHtml(label(x[0]))+'</span><b>'+x[1]+'</b></div>';}).join(""):'<p class="text-soft" style="font-size:13px">'+empty+'</p>')+'</div>';
+  }
+  var PR=(ADMIN_DATA&&ADMIN_DATA.practitioners)||[];
+  function pname(id){var p=PR.find(function(x){return x.id===id;});return p?p.name:"(removed practitioner)";}
+  var srcLabel=function(x){return x==="direct"?"Typed it in / saved link":x;};
+  h+=list("Where visitors came from (last 30 days)",group("s","visit",30),srcLabel,"No visits counted yet.");
+  h+=list("Where booking requests came from (last 30 days)",group("s","booked",30),srcLabel,"No booking requests yet.");
+  h+=list("Most-opened practitioner pages (last 30 days)",group("p","profile",30),pname,"No practitioner pages opened yet.");
+  h+=list("First page people landed on (last 30 days)",group("pa","visit",30),function(x){return x==="/"?"Home page":x;},"No visits counted yet.");
+  h+='<p class="text-soft" style="font-size:13px;line-height:1.6">Tip: add <b>?from=</b> and a word to links you post, so you can see which posts work. Example: realholisticnetwork.com/?from=threads-reiki</p>'
+    +'<button class="btn btn-ghost" style="font-size:12px;padding:6px 14px" onclick="loadGrowth()">Refresh</button>';
+  el.innerHTML=h;
+}
 // ---------------- admin: subscribers + requests ----------------
 function renderAdminCommunity(){
   var el=document.getElementById("admin-subscribers");
