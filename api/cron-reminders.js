@@ -85,10 +85,12 @@ export default async function handler(req, res) {
         // Dec 11, 2026: one-time news about online sessions, to everyone who joined before today
         // (new practitioners learn about it in the dashboard). Only after their welcome is done.
         else if (!h.onlineNewsSent && (h.joinedAt || '').slice(0, 10) < '2026-12-12' && (!isNew || h.welcomeSent)) { mail = healerOnlineNewsEmail(h); mark = 'onlineNewsSent'; kind = 'online'; }
+        // Dec 14, 2026: Sue's new welcome letter, sent once to every practitioner who joined before it went live.
+        else if (!h.welcome2Sent && (!isNew || h.welcomeSent)) { mail = healerWelcomeEmail(h); mark = 'welcome2Sent'; kind = 'welcome2'; }
         else if (!payAccount(h) && days >= 3 && !h.stripeNudge1) { mail = healerStripeReminderEmail(h, 1); mark = 'stripeNudge1'; kind = 'stripe1'; }
         else if (!payAccount(h) && h.stripeNudge1 && since1 >= 4 && !h.stripeNudge2) { mail = healerStripeReminderEmail(h, 2); mark = 'stripeNudge2'; kind = 'stripe2'; }
         if (!mail) continue;
-        if (await trackedNotice(h, kind, mail.subject, mail.text)) { h[mark] = new Date().toISOString(); changed = true; healerMails++; }
+        if (await trackedNotice(h, kind, mail.subject, mail.text)) { h[mark] = new Date().toISOString(); if (kind === 'welcome') h.welcome2Sent = h[mark]; changed = true; healerMails++; }
       }
       if (changed) { await saveHealers(H); await logNote(`💌 Sent ${healerMails} welcome/Stripe reminder email${healerMails > 1 ? 's' : ''} to new healers`); }
     } catch (e) { await logNote('New-healer emails failed: ' + e.message).catch(() => {}); }

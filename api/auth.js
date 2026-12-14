@@ -82,7 +82,7 @@ async function signup(req, res, b) {
   await alertOwner(`🌟 New healer signed up: ${name} (${location})`, [`Name: ${name}`, `Email: ${email}`, `Location: ${location}`, `Healing services: ${p.modalities.join(', ') || '—'}`, `Sessions: ${tiers.map(t => `${t.name} ($${t.price})`).join(', ')}`, `Found us through: ${p.source}`, `Heard about us: ${heardFrom}${heardOther ? ' — ' + heardOther : ''}`]);
   try {
     const w = healerWelcomeEmail(p);
-    if (await trackedNotice(p, 'welcome', w.subject, w.text)) { p.welcomeSent = new Date().toISOString(); await saveHealers(P); }
+    if (await trackedNotice(p, 'welcome', w.subject, w.text)) { p.welcomeSent = p.welcome2Sent = new Date().toISOString(); await saveHealers(P); }
   } catch (e) {}
   const token = await createSession({ role: 'healer', id: p.id });
   return res.json({ ok: true, token, healer: selfHealer(p), bookings: [] });

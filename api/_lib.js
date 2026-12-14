@@ -532,10 +532,111 @@ export const NEW_HEALER_EMAILS_SINCE = '2026-11-20';
 const STRIPE_SAFE = 'About Stripe: it is the same secure payment system used by Amazon, Shopify and millions of small businesses, and a Stripe account is free. Stripe asks for your ID and bank details because the law requires it to confirm who you are before it can send you money. REAL Holistic Network never sees your full Social Security number or bank account number. Stripe keeps them safe and pays you directly.';
 const SIGNOFF = '\n\nQuestions? Email us at bookings.realsound@gmail.com.\n\nWith gratitude,\nSue\nFounder, REAL Holistic Network\nFind. Book. Heal.';
 const firstName = p => String(p.name || '').trim().split(/\s+/)[0] || 'there';
+// Dec 14, 2026: Sue's own welcome letter (all options explained).
 export function healerWelcomeEmail(p) {
   return {
     subject: `Welcome to REAL Holistic Network, ${firstName(p)}! 🌿`,
-    text: `Hi ${firstName(p)},\n\nWelcome to REAL Holistic Network! I'm so happy you're here. As one of our Founding Healers, you pay no monthly subscription fee for a full year.\n\nHere's how to get the most out of your listing:\n\n1. Finish your profile. Add a photo and a bio. Complete profiles show up first in search.\n2. Connect Stripe. This lets clients book and pay you online. You keep 100% of bookings from clients you bring yourself and 85% of bookings from clients we bring you. Either way, Stripe's card processing fee comes out of your share (that fee goes to Stripe, not to us).\n   Why Stripe? Is it safe? ${STRIPE_SAFE.replace('About Stripe: it', 'Stripe')}\n3. Set your availability so clients can pick a time that works for you.\n4. Share your own link. Clients who book through your personal link count as yours, and REAL Holistic Network takes 0% commission on them, always. Stripe's card processing fee still applies.\n\nYour link: https://realholisticnetwork.com/h/${healerSlug(p)}\nPut it on your website, Linktree, or Instagram or TikTok bio. Your dashboard also has a "Find me on REAL Holistic Network" button for your website.\n\nLog in anytime at https://realholisticnetwork.com (tap "Practitioner Login").${SIGNOFF}`
+    text: `Hi ${firstName(p)},
+
+Welcome to REAL Holistic Network! I'm so happy you're here. 💜
+
+I started REAL Holistic Network with a simple dream: to help holistic practitioners build, grow, and sustain businesses doing the work they love. I know how much heart, time, and energy you put into helping others, and I wanted to create a place where you could feel supported, connected, and seen.
+
+You're one of our Founding Practitioners, which means you're part of the very beginning of something special. As a Founding Practitioner, you have no monthly subscription fee for your first year. I'm so grateful you're helping us build this network.
+
+I want to make sure you get the most out of your membership, so here are a few things you can do to get started.
+
+Let's get your profile ready!
+
+1. Complete your practitioner profile
+
+Add a photo, a little about yourself, your services, and your prices. The more complete your profile is, the better your chances of appearing near the top of search results when clients are looking for someone like you.
+
+This is your opportunity to let people get to know you before they ever book a session.
+
+2. Set up your FREE booking calendar
+
+In your dashboard, tap "Booking Hours" and choose the days and times you're available.
+
+Once it's set up, clients can pick an available time and request a session with you through REAL Holistic Network, even while you're sleeping! You just confirm it. You don't need to pay for a separate booking app. It's already included.
+
+3. Connect your calendar
+
+Want to keep all your appointments in one place?
+
+Tap "Get my calendar link" in your dashboard and add it to Google Calendar, your iPhone Calendar, or Outlook. Your RHN bookings will automatically appear there.
+
+If you book clients through other platforms, just remember to keep your Booking Hours updated to avoid double-bookings.
+
+4. Connect Stripe to receive payments
+
+Connecting Stripe allows clients to book and pay you online. Your client's card is secured when they book, helping protect you from no-shows.
+
+Here's how our commission works:
+
+* Clients you bring to RHN through your personal link: You keep 100%.
+* Clients who find you through REAL Holistic Network: You keep 85%.
+
+Stripe's processing fee comes out of your share. That fee goes to Stripe, not RHN.
+
+Stripe is a secure payment processor used by businesses around the world. Setting up an account is free, and Stripe verifies your identity and banking information so it can pay you directly. Your sensitive banking information is handled by Stripe, not RHN.
+
+5. Let clients find you online
+
+If you offer Zoom sessions, email readings, or recorded services, be sure to mark them as online.
+
+You'll receive an Online badge, making it easier for clients anywhere in the country to find you.
+
+Your reach doesn't have to stop at your town or ZIP code!
+
+6. Share your events with our community
+
+Do you offer workshops, sound baths, circles, classes, or other events?
+
+You can add them for FREE through the "Events" section of your dashboard. We want RHN to be more than a place to find practitioners. We want it to be a place where people discover the wonderful things happening in holistic communities across the country.
+
+7. Share your personal RHN link!
+
+This is one of the most important things you can do.
+
+Your personal referral link:
+https://realholisticnetwork.com/h/${healerSlug(p)}
+
+Share it on Facebook, Instagram, TikTok, Threads, your website, or anywhere your clients connect with you.
+
+When someone books through your personal link, you keep 100% of your booking revenue (minus Stripe's processing fee). That's one of the ways we want to support you in growing your own business.
+
+You can also find a "Find me on REAL Holistic Network" button in your dashboard to add to your website.
+
+A few more things I think you'll love
+
+* Clients can purchase REAL Holistic Network gift certificates and use them with you.
+* You can manage your bookings right from your practitioner dashboard.
+* Our network is growing, and we're working every day to bring more visibility to holistic practitioners, shops, schools, and events.
+
+I have a big dream for REAL Holistic Network. I want to see practitioners thriving, connecting with one another, and building businesses that allow them to live the lives they deserve.
+
+And I want you to know that you're not just a name on a directory. You're part of the community we're building.
+
+Thank you for believing in this vision and for being here at the beginning. It truly means so much to me.
+
+Whenever you need us, we're here.
+
+You can log in anytime at:
+https://realholisticnetwork.com
+
+Just tap "Practitioner Login."
+
+If you have questions, need help setting things up, or have an idea you'd love to share, please email us at bookings.realsound@gmail.com. I'd love to hear from you.
+
+With gratitude and excitement for what's ahead,
+
+Sue Downing
+Founder, REAL Holistic Network
+
+My dream is to help practitioners live their dream.
+
+Find. Book. Heal. 💜`
   };
 }
 export function healerStripeReminderEmail(p, n) {
@@ -553,7 +654,7 @@ export function healerStripeReminderEmail(p, n) {
 // was opened, and its links go through /api/t first so we know when one was tapped.
 // Note: iPhone Mail can load pictures by itself, so "opened" can show up even when
 // nobody read it. Clicks are the number to trust. Records live in rs:mt:<code>.
-export const EMAIL_KINDS = { welcome: 'Welcome email', stripe1: 'Stripe reminder 1', stripe2: 'Stripe reminder 2', online: 'Online sessions news' };
+export const EMAIL_KINDS = { welcome: 'Welcome email', stripe1: 'Stripe reminder 1', stripe2: 'Stripe reminder 2', online: 'Online sessions news', welcome2: 'Welcome letter (sent to all, Dec 2026)' };
 // Dec 11, 2026: one-time note to every practitioner about the new online options.
 export function healerOnlineNewsEmail(p) {
   return {
