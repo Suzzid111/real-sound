@@ -79,7 +79,7 @@ async function signup(req, res, b) {
   };
   P.push(p);
   await saveHealers(P);
-  await alertOwner(`🌟 New healer signed up: ${name} (${location})`, [`Name: ${name}`, `Email: ${email}`, `Location: ${location}`, `Healing services: ${p.modalities.join(', ') || '—'}`, `Sessions: ${tiers.map(t => `${t.name} ($${t.price})`).join(', ')}`, `Found us through: ${p.source}`, `Heard about us: ${heardFrom}${heardOther ? ' — ' + heardOther : ''}`]);
+  await alertOwner(`🌟 New practitioner signed up: ${name} (${location})`, [`Name: ${name}`, `Email: ${email}`, `Location: ${location}`, `Services: ${p.modalities.join(', ') || '—'}`, `Sessions: ${tiers.map(t => `${t.name} ($${t.price})`).join(', ')}`, `Found us through: ${p.source}`, `Heard about us: ${heardFrom}${heardOther ? ' — ' + heardOther : ''}`]);
   try {
     const w = healerWelcomeEmail(p);
     if (await trackedNotice(p, 'welcome', w.subject, w.text)) { p.welcomeSent = p.welcome2Sent = new Date().toISOString(); await saveHealers(P); }

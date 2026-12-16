@@ -92,7 +92,7 @@ export default async function handler(req, res) {
         if (!mail) continue;
         if (await trackedNotice(h, kind, mail.subject, mail.text)) { h[mark] = new Date().toISOString(); if (kind === 'welcome') h.welcome2Sent = h[mark]; changed = true; healerMails++; }
       }
-      if (changed) { await saveHealers(H); await logNote(`💌 Sent ${healerMails} welcome/Stripe reminder email${healerMails > 1 ? 's' : ''} to new healers`); }
+      if (changed) { await saveHealers(H); await logNote(`💌 Sent ${healerMails} welcome/Stripe reminder email${healerMails > 1 ? 's' : ''} to new practitioners`); }
     } catch (e) { await logNote('New-healer emails failed: ' + e.message).catch(() => {}); }
     // Community Partners who signed up but never confirmed their email:
     // one friendly reminder (with a fresh link) 2+ days after signing up.
