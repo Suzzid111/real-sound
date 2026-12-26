@@ -662,6 +662,12 @@ Just tap "Practitioner Login."
 
 If you have questions, need help setting things up, or have an idea you'd love to share, please email us at bookings.realsound@gmail.com. I'd love to hear from you.
 
+One more thing: you're invited to our private Facebook group, just for REAL Holistic Network practitioners. It's a place to get to know each other, ask questions, and send clients each other's way. I'll share news and our Zoom meetup details there first.
+
+Join us here: https://www.facebook.com/share/g/1FKBTHCp3D/
+
+Facebook will ask what name your practitioner page is under, so I know it's you. I'll approve you as soon as I see it.
+
 With gratitude and excitement for what's ahead,
 
 Sue Downing

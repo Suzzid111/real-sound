@@ -5,6 +5,8 @@ import { redis, todayET } from './_lib.js';
 
 const GIF = Buffer.from('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', 'base64');
 const SITE = 'https://realholisticnetwork.com';
+// The private practitioners' Facebook group linked in the welcome letter (exact link only).
+const FB_GROUP = 'https://www.facebook.com/share/g/1FKBTHCp3D/';
 
 // ---------- Growth tracking (visits, profile views, booking steps) ----------
 // /api/t?e=<event>&s=<source>&p=<practitionerId>&pa=<landing path>
@@ -50,9 +52,9 @@ export default async function handler(req, res) {
   }
   if (q.c) {
     try { await mark(String(q.c), 'click'); } catch (e) {}
-    // only ever send people to our own site (never anywhere else)
+    // only ever send people to our own site or our own Facebook group (never anywhere else)
     let u = String(q.u || '');
-    if (!(u === SITE || u.startsWith(SITE + '/') || u.startsWith(SITE + '?') || u.startsWith('https://www.realholisticnetwork.com'))) u = SITE;
+    if (!(u === FB_GROUP || u === SITE || u.startsWith(SITE + '/') || u.startsWith(SITE + '?') || u.startsWith('https://www.realholisticnetwork.com'))) u = SITE;
     res.setHeader('Cache-Control', 'no-store');
     res.statusCode = 302;
     res.setHeader('Location', u);
