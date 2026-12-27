@@ -167,14 +167,16 @@ input:focus,select:focus,textarea:focus{border-color:#6B4699}
 .explore-btns{display:flex;flex-direction:column;gap:10px;width:100%;max-width:260px}
 .explore-card .btn{padding:12px 20px;font-size:15px;width:100%}
 .pets-hi{grid-column:1/-1;flex-direction:row;padding:0;overflow:hidden;background:#2C0F4F;border:3px solid #E0AE45;box-shadow:0 8px 28px rgba(75,44,115,.35)}
-.pets-hi img{width:50%;height:auto;align-self:stretch;object-fit:cover;display:block}
+/* background, not <img>, so phones don't use the pets as the link preview picture */
+.pets-pic{width:100%;aspect-ratio:1080/715;background:url('/pets-coming-soon.jpg') center/cover no-repeat}
+.pets-hi .pets-pic{width:50%;align-self:stretch}
 .pets-hi-t{flex:1;padding:26px 24px;display:flex;flex-direction:column;align-items:center;justify-content:center}
 .pets-hi-soon{font-size:26px;font-weight:bold;letter-spacing:.14em;color:#F6D98B;margin-bottom:8px}
 .pets-hi .explore-title{font-size:38px;line-height:1.15;color:#fff}
 .pets-hi .explore-text{font-size:18px;color:#F3E6FF;flex:none}
 .pets-hi .explore-text strong{color:#F6D98B}
 .pets-hi .btn{font-size:17px;font-weight:bold;color:#2A1F3D;padding:14px 20px}
-@media (max-width:700px){.pets-hi{flex-direction:column}.pets-hi img{width:100%}.pets-hi-t{width:100%;box-sizing:border-box;padding:22px 18px 26px}.pets-hi .explore-title{font-size:34px}}
+@media (max-width:700px){.pets-hi{flex-direction:column}.pets-hi .pets-pic{width:100%}.pets-hi-t{width:100%;box-sizing:border-box;padding:22px 18px 26px}.pets-hi .explore-title{font-size:34px}}
 .how-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin-bottom:32px}
 @media (max-width:700px){.explore-grid{grid-template-columns:1fr}.how-grid{grid-template-columns:1fr;gap:12px}}
 .how-card{text-align:center;padding:24px 16px;background:#fff;border-radius:20px;border:1px solid rgba(107,70,153,.12);box-shadow:0 2px 12px rgba(107,70,153,.06)}
@@ -233,7 +235,7 @@ input[type=date],input[type=time]{min-width:0;max-width:100%;box-sizing:border-b
     <div class="explore-card"><div class="explore-ic"><svg class="ico" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.2em;flex-shrink:0;color:#C9922A"><path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/></svg></div><div class="explore-title">Practitioners</div><div class="explore-text">Book sessions with holistic practitioners near you or online, including Reiki, yoga, sound healing and more.</div><div class="explore-btns"><button class="btn btn-gold" onclick="showPage('find');window.scrollTo(0,0)">Find a Practitioner</button></div></div>
     <div class="explore-card"><div class="explore-ic"><svg class="ico" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.2em;flex-shrink:0;color:#C9922A"><path d="M5 8h14l-1 12.5H6z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/></svg></div><div class="explore-title">Holistic Shops</div><div class="explore-text">Discover <span id="shop-count">2,100+</span> crystal shops, herbal apothecaries and wellness boutiques across all 50 states.</div><div class="explore-btns"><button class="btn btn-gold" onclick="showPage('shops');window.scrollTo(0,0)">Find a Shop</button></div></div>
     <div class="explore-card"><div class="explore-ic"><svg class="ico" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.2em;flex-shrink:0;color:#C9922A"><path d="M12 2.7C9 6.6 6.5 9.8 6.5 13.2a5.5 5.5 0 0 0 11 0c0-3.4-2.5-6.6-5.5-10.5z"/><path d="M9.5 14.5a2.6 2.6 0 0 0 2.5 2"/></svg></div><div class="explore-title">Holistic Spas</div><div class="explore-text">Relax in salt caves, float spas, infrared saunas and Nordic spas near you.</div><div class="explore-btns"><button class="btn btn-gold" onclick="showPage('spas');window.scrollTo(0,0)">Find a Spa</button></div></div>
-    <div class="explore-card pets-hi"><img src="/pets-coming-soon.jpg" width="1080" height="715" alt="A horse, a dog and a cat sitting together in front of a golden moon"/><div class="pets-hi-t"><div class="pets-hi-soon">COMING SOON</div><div class="explore-title">REAL Holistic Pets</div><div class="explore-text">Animal Reiki, pet psychics, gentle trainers, holistic vets and more.<br><strong>Because they need peace too.</strong></div><div class="explore-btns"><button class="btn btn-gold" onclick="showPage('pets');window.scrollTo(0,0)">See What's Coming</button></div></div></div>
+    <div class="explore-card pets-hi"><div class="pets-pic" role="img" aria-label="A horse, a dog and a cat sitting together in front of a golden moon"></div><div class="pets-hi-t"><div class="pets-hi-soon">COMING SOON</div><div class="explore-title">REAL Holistic Pets</div><div class="explore-text">Animal Reiki, pet psychics, gentle trainers, holistic vets and more.<br><strong>Because they need peace too.</strong></div><div class="explore-btns"><button class="btn btn-gold" onclick="showPage('pets');window.scrollTo(0,0)">See What's Coming</button></div></div></div>
     <div class="explore-card"><div class="explore-ic"><svg class="ico" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.2em;flex-shrink:0;color:#C9922A"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></div><div class="explore-title">Community Events</div><div class="explore-text">Join local circles, workshops and gatherings hosted by practitioners and shops in your area.</div><div class="explore-btns"><button class="btn btn-gold" onclick="showPage('events');window.scrollTo(0,0)">See Events</button></div></div>
   </div>
   <script>(function(){var n=(window.SHOPS||[]).length,el=document.getElementById("shop-count");if(el&&n>=100)el.textContent=(Math.floor(n/100)*100).toLocaleString("en-US")+"+";})();</script>
@@ -330,7 +332,7 @@ input[type=date],input[type=time]{min-width:0;max-width:100%;box-sizing:border-b
 <!-- REAL HOLISTIC PETS (coming soon; the full page will live at the same link, /pets) -->
 <div id="page-pets" class="page">
 <div class="wrap" style="max-width:760px">
-  <img src="/pets-coming-soon.jpg" width="1080" height="715" alt="A horse, a dog and a cat sitting together in front of a golden moon" style="width:100%;height:auto;border-radius:18px;display:block;margin-bottom:20px"/>
+  <div class="pets-pic" role="img" aria-label="A horse, a dog and a cat sitting together in front of a golden moon" style="border-radius:18px;margin-bottom:20px"></div>
   <div style="text-align:center">
     <div style="font-size:13px;letter-spacing:.2em;color:#8A5F12;font-weight:bold">COMING SOON</div>
     <h2 style="font-weight:normal;font-size:32px;margin:6px 0;color:#2A1F3D">REAL Holistic Pets</h2>
