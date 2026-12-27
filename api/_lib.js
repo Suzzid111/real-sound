@@ -405,6 +405,11 @@ const ADDED_SERVICES_KEY_2 = 'services_added_2026_12_01';
 // Dec 11, 2026: Sue asked for PEMF (wellness only, no medical claims; added once, removable from admin).
 const ADDED_SERVICES_3 = ['PEMF'];
 const ADDED_SERVICES_KEY_3 = 'services_added_2026_12_11';
+// Dec 27, 2026: Sue asked for the first REAL Holistic Pets services, so pet practitioners can
+// sign up now. The separate Pets page comes later. Until someone offers one, visitors don't see
+// it (see PET_SERVICES in index.html and servicesIndex in seo.js). Added once, removable from admin.
+export const PET_SERVICES = ['Animal Reiki', 'Pet Psychic & Animal Communicator', 'Sound Healing for Pets', 'Pet Loss Support', 'Pet Behavior & Training'];
+const ADDED_SERVICES_KEY_4 = 'services_added_2026_12_27';
 const RENAMED_SERVICES = { 'art therapy': 'Creative Art Healing' };
 const renamedService = m => RENAMED_SERVICES[String(m || '').trim().toLowerCase()] || m;
 // The same rename inside text a healer typed (bio, session descriptions). Only what
@@ -434,6 +439,11 @@ export async function loadServices() {
     for (const x of ADDED_SERVICES_3) if (!SERVICES.some(y => y.toLowerCase() === x.toLowerCase())) SERVICES.push(x);
     await setJSON('services', SERVICES);
     await setJSON(ADDED_SERVICES_KEY_3, true);
+  }
+  if (!(await getJSON(ADDED_SERVICES_KEY_4, null))) {
+    for (const x of PET_SERVICES) if (!SERVICES.some(y => y.toLowerCase() === x.toLowerCase())) SERVICES.push(x);
+    await setJSON('services', SERVICES);
+    await setJSON(ADDED_SERVICES_KEY_4, true);
   }
   return SERVICES;
 }

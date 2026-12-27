@@ -13,7 +13,7 @@
 import fs from 'fs';
 import crypto from 'crypto';
 import path from 'path';
-import { loadHealers, publicHealer, healerSlug, esc, loadReviews, reviewStats, loadServices, currentServices } from './_lib.js';
+import { loadHealers, publicHealer, healerSlug, esc, loadReviews, reviewStats, loadServices, currentServices, PET_SERVICES } from './_lib.js';
 
 const BASE = 'https://www.realholisticnetwork.com';
 const STATES = { AL:'Alabama',AK:'Alaska',AZ:'Arizona',AR:'Arkansas',CA:'California',CO:'Colorado',CT:'Connecticut',DE:'Delaware',DC:'Washington, DC',FL:'Florida',GA:'Georgia',HI:'Hawaii',ID:'Idaho',IL:'Illinois',IN:'Indiana',IA:'Iowa',KS:'Kansas',KY:'Kentucky',LA:'Louisiana',ME:'Maine',MD:'Maryland',MA:'Massachusetts',MI:'Michigan',MN:'Minnesota',MS:'Mississippi',MO:'Missouri',MT:'Montana',NE:'Nebraska',NV:'Nevada',NH:'New Hampshire',NJ:'New Jersey',NM:'New Mexico',NY:'New York',NC:'North Carolina',ND:'North Dakota',OH:'Ohio',OK:'Oklahoma',OR:'Oregon',PA:'Pennsylvania',RI:'Rhode Island',SC:'South Carolina',SD:'South Dakota',TN:'Tennessee',TX:'Texas',UT:'Utah',VT:'Vermont',VA:'Virginia',WA:'Washington',WV:'West Virginia',WI:'Wisconsin',WY:'Wyoming' };
@@ -198,11 +198,18 @@ const SERVICE_INFO = {
   'postpartum doula': ['postpartum doula', 'A postpartum doula supports you and your family in the weeks after your baby arrives: rest, feeding support, newborn care tips, light help around the home and a caring ear. Doulas do not give medical care and work alongside your doctor or midwife.'],
   'feng shui': ['feng shui consultant', 'Feng Shui is a very old Chinese practice of arranging your home or workspace so it feels calm, balanced and supportive. A consultant looks at your space and suggests simple changes to layout, color and flow.'],
   'pemf': ['PEMF session', 'PEMF stands for pulsed electromagnetic field. In a PEMF wellness session you sit or lie back comfortably while a device, such as a mat or foot plates, gives off gentle pulses. Many people use PEMF as part of their relaxation and wellness routine. It is not a medical treatment, and people who are pregnant or have a pacemaker or other implanted device should talk to the practitioner first. Sessions are in person.'],
+  'animal reiki': ['pet Reiki session', 'Animal Reiki is a gentle, quiet energy practice for dogs, cats, horses and other animals. The practitioner sits with your pet and lets them choose how close to be, with light touch or no touch at all. Sessions can be in person or at a distance.'],
+  'pet psychic & animal communicator': ['pet psychic reading', 'A pet psychic or animal communicator offers an intuitive reading about your pet, such as their personality, feelings and bond with you. Some also connect with pets who have passed. Readings are often done online with a photo of your pet.'],
+  'sound healing for pets': ['pet sound session', 'Sound healing for pets uses soft, soothing sounds, such as singing bowls, chimes and gentle voice, played quietly around your pet while they rest. Your pet can move closer or walk away at any time. Many people relax right alongside their pet.'],
+  'pet loss support': ['pet loss support session', 'Losing a pet is losing a member of the family. Pet loss support gives you a caring person to talk with before or after you say goodbye, along with ways to remember your pet. It is not mental health treatment. Sessions can be one-on-one or in a group, in person or online.'],
+  'pet behavior & training': ['gentle pet trainer', 'Pet behavior and training here means gentle, reward-based help with everyday manners, puppy skills, barking, fear and life at home. The trainer teaches you too, so you and your pet can keep practicing together. Sessions can be in person or online.'],
   'ayurvedic wellness coach': ['Ayurvedic wellness coach', 'Ayurveda is a traditional wellness system from India, thousands of years old. An Ayurvedic wellness coach helps you build daily routines around food, sleep, movement and the seasons that suit your own nature.'],
   'yoga instructor': ['yoga instructor', 'A yoga instructor guides you through postures, breathing and relaxation at your own level, from gentle and restorative to more active styles. Private sessions let the practice fit your body and your goals.'],
   'spiritual coach': ['spiritual coach', 'A spiritual coach supports you in exploring meaning, purpose, intuition and your spiritual path, with no one belief system required. Sessions are conversations with practices you can take home.'],
 };
 const NOT_MEDICAL = 'Practitioners on REAL Holistic Network are independent. Holistic sessions are not medical care and do not replace care from your doctor or other licensed provider.';
+const NOT_VET = 'Practitioners on REAL Holistic Network are independent. Pet sessions are not veterinary care and do not replace care from your veterinarian.';
+const isPet = name => PET_SERVICES.includes(name);
 function serviceInfo(name) {
   const i = SERVICE_INFO[String(name).toLowerCase()];
   return i ? { phrase: i[0], about: i[1] } : { phrase: String(name).toLowerCase(), about: `Find independent ${name} practitioners on REAL Holistic Network. See their sessions and prices, and book online.` };
@@ -218,7 +225,8 @@ async function servicesData() {
   }).filter(x => x.slug);
 }
 async function servicesIndex() {
-  const L = await servicesData();
+  // pet services stay off the public list until a practitioner offers them
+  const L = (await servicesData()).filter(x => !isPet(x.name) || x.healers.length);
   const body = `<h1>Holistic Healing Services</h1>
 <p>Every healing service on REAL Holistic Network. Tap one to learn what it is and see the practitioners who offer it, in person or online.</p>
 ${L.map(x => `<div class="card"><a href="/services/${esc(x.slug)}" style="font-size:18px">${esc(x.name)}</a> <span class="soft">· ${x.healers.length ? x.healers.length + ' practitioner' + (x.healers.length > 1 ? 's' : '') : 'new'}</span></div>`).join('')}
@@ -247,7 +255,7 @@ ${x.online ? `<p><a href="/online/${esc(x.slug)}">See ${esc(x.name)} sessions yo
 <p><a class="btn" href="/join">Do you offer ${esc(x.name)}? Join REAL Holistic Network</a></p>
 <p class="soft">Looking for crystals, herbs, oils or tools? <a href="/shops">Find a holistic shop near you</a>.</p>
 ${others.length ? `<h2>Other healing services</h2><p>${others.map(v => `<a class="tag" href="/services/${esc(v.slug)}" style="text-decoration:none">${esc(v.name)}</a>`).join('')} <a href="/services">See all</a></p>` : ''}
-<p class="soft" style="font-size:12px">${esc(NOT_MEDICAL)}</p>`;
+<p class="soft" style="font-size:12px">${esc(isPet(x.name) ? NOT_VET : NOT_MEDICAL)}</p>`;
   const url = BASE + '/services/' + x.slug;
   return page({
     title: `${x.name} Practitioners: Book a ${phrase.charAt(0).toUpperCase() + phrase.slice(1)} Near You or Online | REAL Holistic Network`,
