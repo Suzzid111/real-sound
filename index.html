@@ -194,6 +194,7 @@ input[type=date],input[type=time]{min-width:0;max-width:100%;box-sizing:border-b
     <button class="nav-btn" id="nav-shops" onclick="showPage('shops')">Shops</button>
     <button class="nav-btn" id="nav-schools" onclick="showPage('schools')">Schools &amp; Training</button>
     <button class="nav-btn" id="nav-spas" onclick="showPage('spas')">Holistic Spas</button>
+    <button class="nav-btn" id="nav-pets" onclick="showPage('pets')">Holistic Pets (Coming Soon)</button>
     <button class="nav-btn" id="nav-learn" onclick="showPage('learn')">Learn</button>
     <button class="nav-btn" id="nav-gifts" onclick="showPage('gifts')">Gift Certificates</button>
     <button class="nav-btn" id="nav-mybookings" onclick="showPage('mybookings')">My Bookings</button>
@@ -223,6 +224,7 @@ input[type=date],input[type=time]{min-width:0;max-width:100%;box-sizing:border-b
     <div class="explore-card"><div class="explore-ic"><svg class="ico" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.2em;flex-shrink:0;color:#C9922A"><path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/></svg></div><div class="explore-title">Practitioners</div><div class="explore-text">Book sessions with holistic practitioners near you or online, including Reiki, yoga, sound healing and more.</div><div class="explore-btns"><button class="btn btn-gold" onclick="showPage('find');window.scrollTo(0,0)">Find a Practitioner</button></div></div>
     <div class="explore-card"><div class="explore-ic"><svg class="ico" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.2em;flex-shrink:0;color:#C9922A"><path d="M5 8h14l-1 12.5H6z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/></svg></div><div class="explore-title">Holistic Shops</div><div class="explore-text">Discover <span id="shop-count">2,100+</span> crystal shops, herbal apothecaries and wellness boutiques across all 50 states.</div><div class="explore-btns"><button class="btn btn-gold" onclick="showPage('shops');window.scrollTo(0,0)">Find a Shop</button></div></div>
     <div class="explore-card"><div class="explore-ic"><svg class="ico" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.2em;flex-shrink:0;color:#C9922A"><path d="M12 2.7C9 6.6 6.5 9.8 6.5 13.2a5.5 5.5 0 0 0 11 0c0-3.4-2.5-6.6-5.5-10.5z"/><path d="M9.5 14.5a2.6 2.6 0 0 0 2.5 2"/></svg></div><div class="explore-title">Holistic Spas</div><div class="explore-text">Relax in salt caves, float spas, infrared saunas and Nordic spas near you.</div><div class="explore-btns"><button class="btn btn-gold" onclick="showPage('spas');window.scrollTo(0,0)">Find a Spa</button></div></div>
+    <div class="explore-card"><div class="explore-ic"><svg class="ico" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.2em;flex-shrink:0;color:#C9922A"><ellipse cx="6" cy="11" rx="1.7" ry="2.2"/><ellipse cx="9.8" cy="6.6" rx="1.7" ry="2.3"/><ellipse cx="14.2" cy="6.6" rx="1.7" ry="2.3"/><ellipse cx="18" cy="11" rx="1.7" ry="2.2"/><path d="M12 11.5c-2.6 0-5 2.7-5 5 0 1.700 1.200 2.700 2.700 2.700.9 0 1.500-.4 2.300-.4s1.400.4 2.300.4c1.500 0 2.700-1 2.700-2.700 0-2.300-2.400-5-5-5z"/></svg></div><div style="font-size:12px;letter-spacing:.16em;color:#8A5F12;font-weight:bold;margin-bottom:4px">COMING SOON</div><div class="explore-title">REAL Holistic Pets</div><div class="explore-text">Animal Reiki, pet psychics, gentle trainers, holistic vets and more. Because they need peace too.</div><div class="explore-btns"><button class="btn btn-gold" onclick="showPage('pets');window.scrollTo(0,0)">See What's Coming</button></div></div>
     <div class="explore-card"><div class="explore-ic"><svg class="ico" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.2em;flex-shrink:0;color:#C9922A"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></div><div class="explore-title">Community Events</div><div class="explore-text">Join local circles, workshops and gatherings hosted by practitioners and shops in your area.</div><div class="explore-btns"><button class="btn btn-gold" onclick="showPage('events');window.scrollTo(0,0)">See Events</button></div></div>
   </div>
   <script>(function(){var n=(window.SHOPS||[]).length,el=document.getElementById("shop-count");if(el&&n>=100)el.textContent=(Math.floor(n/100)*100).toLocaleString("en-US")+"+";})();</script>
@@ -313,6 +315,27 @@ input[type=date],input[type=time]{min-width:0;max-width:100%;box-sizing:border-b
   <div id="school-msg" style="font-size:12px;color:#A990C9;margin-bottom:10px;display:none"></div>
   <div class="healer-grid" id="school-list"></div>
   <p class="text-soft" style="font-size:12px;margin-top:18px;line-height:1.6">Is this your school? To update or remove your listing, or to tell us about a school we're missing, email <a href="mailto:bookings.realsound@gmail.com" style="color:#6B4699">bookings.realsound@gmail.com</a>. Please contact each school directly for class dates and prices.</p>
+</div>
+</div>
+
+<!-- REAL HOLISTIC PETS (coming soon; the full page will live at the same link, /pets) -->
+<div id="page-pets" class="page">
+<div class="wrap" style="max-width:760px">
+  <img src="/pets-coming-soon.jpg" width="1080" height="715" alt="A horse, a dog and a cat sitting together in front of a golden moon" style="width:100%;height:auto;border-radius:18px;display:block;margin-bottom:20px"/>
+  <div style="text-align:center">
+    <div style="font-size:13px;letter-spacing:.2em;color:#8A5F12;font-weight:bold">COMING SOON</div>
+    <h2 style="font-weight:normal;font-size:32px;margin:6px 0;color:#2A1F3D">REAL Holistic Pets</h2>
+    <p style="font-size:18px;color:#6B4699;margin-bottom:14px">Because they need peace too.</p>
+    <p style="font-size:16px;color:#4A3A63;line-height:1.7;max-width:600px;margin:0 auto 22px">Our animals are family. We're building a place to find holistic care for dogs, cats, horses and the people who love them, with its own search by service and ZIP code.</p>
+  </div>
+  <div class="card" style="margin-bottom:14px"><div style="font-weight:bold;font-size:17px;color:#2A1F3D;margin-bottom:4px">Practitioners you'll be able to book</div><p style="font-size:14px;color:#4A3A63;line-height:1.6;margin-bottom:10px">Tap one to tell us it's what your pet needs.</p><div class="svc-chips" id="pets-chips" style="margin-bottom:0"></div></div>
+  <div class="card" style="margin-bottom:22px"><div style="font-weight:bold;font-size:17px;color:#2A1F3D;margin-bottom:4px">Places you'll be able to find</div><p style="font-size:15px;color:#4A3A63;line-height:1.7;margin:0">Holistic vets, daycares and boarding, natural groomers, sitters and dog walkers, natural pet shops, and schools and classes.</p></div>
+  <div style="display:flex;flex-wrap:wrap;gap:12px;justify-content:center">
+    <button class="btn btn-gold" style="padding:14px 24px;font-size:16px;flex:1 1 260px" onclick="showPage('join');window.scrollTo(0,0)">I Work With Animals</button>
+    <button class="btn btn-purple" style="padding:14px 24px;font-size:16px;flex:1 1 260px" onclick="openPetRequest('')">Tell Us What Your Pet Needs</button>
+  </div>
+  <p style="color:#5E4785;font-size:14px;text-align:center;line-height:1.7;margin:14px 0 6px">Pet practitioners can join now and be ready when the section opens.</p>
+  <p style="color:#5E4785;font-size:12px;text-align:center;line-height:1.6;margin-bottom:24px">Holistic pet sessions are not veterinary care and do not replace care from your veterinarian.</p>
 </div>
 </div>
 
@@ -723,7 +746,7 @@ async function loadFromServer(){
   checkNewsletterLink();
   checkShopPartnerLink();
   checkSchoolsLink();
-  checkSpasLink();
+  checkSpasLink();checkPetsLink();
   checkRequestLink();
 }
 // Direct sign-up link: realholisticnetwork.com/join (or /?page=join) opens the Join page
@@ -802,6 +825,7 @@ function showPage(p){
   if(p==="shops")renderShops();
   if(p==="schools")renderSchools();
   if(p==="spas")renderSpas();
+  if(p==="pets")renderPets();
   if(p==="workplace")renderWorkplace();
   if(p==="request")renderRequest();
   if(p==="join")renderJoinPills();
@@ -1016,6 +1040,19 @@ function checkSpasLink(){
   if(path!=="/spas"&&!/[?&]page=spas\b/i.test(location.search))return;
   showPage("spas");window.scrollTo(0,0);
 }
+
+// Direct link: realholisticnetwork.com/pets opens the REAL Holistic Pets page
+function checkPetsLink(){
+  var path=location.pathname.replace(/\/+$/,"").toLowerCase();
+  if(path!=="/pets"&&!/[?&]page=pets\b/i.test(location.search))return;
+  showPage("pets");window.scrollTo(0,0);
+}
+function renderPets(){
+  var el=document.getElementById("pets-chips");if(!el)return;
+  el.innerHTML=PET_SERVICES.map(function(m,i){return '<button type="button" class="svc-chip" onclick="openPetRequest(PET_SERVICES['+i+'])">'+escHtml(m)+'</button>';}).join("");
+}
+// The request form, showing only the pet services
+function openPetRequest(svc){REQ_PRE={svc:svc,where:"",pets:true};showPage("request");window.scrollTo(0,0);}
 
 // Homepage: "Book online from anywhere" — lists only services that practitioners
 // really offer online (Zoom or by email). Hidden if nobody offers any.
@@ -3211,9 +3248,9 @@ function checkRequestLink(){
 function renderRequest(){
   var el=document.getElementById("request-body");if(!el)return;
   el.innerHTML='<div class="card" style="max-width:640px">'
-    +'<div class="field"><label for="rq-svc">WHAT ARE YOU LOOKING FOR?</label><select id="rq-svc"><option value="Not sure yet">Not sure yet</option>'+MODS.map(function(m){return '<option'+(REQ_PRE.svc===m?' selected':'')+'>'+escHtml(m)+'</option>';}).join("")+'</select><div class="text-soft" style="font-size:12px;margin-top:6px">Not sure? Our <a href="/which-healing-service.pdf" target="_blank" rel="noopener" style="color:#6B4699">free guide</a> explains each one.</div></div>'
+    +'<div class="field"><label for="rq-svc">WHAT ARE YOU LOOKING FOR?</label><select id="rq-svc">'+(REQ_PRE.pets?'':'<option value="Not sure yet">Not sure yet</option>')+(REQ_PRE.pets?PET_SERVICES:MODS).map(function(m){return '<option'+(REQ_PRE.svc===m?' selected':'')+'>'+escHtml(m)+'</option>';}).join("")+'</select><div class="text-soft" style="font-size:12px;margin-top:6px">Not sure? Our <a href="/which-healing-service.pdf" target="_blank" rel="noopener" style="color:#6B4699">free guide</a> explains each one.</div></div>'
     +'<div class="two-col"><div class="field"><label for="rq-where">YOUR ZIP CODE OR TOWN</label><input id="rq-where" maxlength="60" placeholder="e.g. 02910 or Cranston" value="'+escHtml(REQ_PRE.where)+'"></div><div class="field"><label for="rq-mode">IN PERSON OR ONLINE?</label><select id="rq-mode"><option value="either">Either is fine</option><option value="inperson">In person</option><option value="online">Online (Zoom or email)</option></select></div></div>'
-    +'<div class="field"><label for="rq-notes">ANYTHING YOU\'D LIKE US TO KNOW? <span style="text-transform:none;letter-spacing:0;color:#A990C9">(optional)</span></label><textarea id="rq-notes" rows="3" maxlength="1000" placeholder="e.g. stress, trouble sleeping, grief, low energy…"></textarea></div>'
+    +'<div class="field"><label for="rq-notes">ANYTHING YOU\'D LIKE US TO KNOW? <span style="text-transform:none;letter-spacing:0;color:#A990C9">(optional)</span></label><textarea id="rq-notes" rows="3" maxlength="1000" placeholder="'+(REQ_PRE.pets?'e.g. your pet\'s name and what is going on':'e.g. stress, trouble sleeping, grief, low energy…')+'"></textarea></div>'
     +'<div class="two-col"><div class="field"><label for="rq-name">YOUR FIRST NAME</label><input id="rq-name" maxlength="60" autocomplete="given-name"></div><div class="field"><label for="rq-email">YOUR EMAIL</label><input id="rq-email" type="email" maxlength="200" autocomplete="email" placeholder="you@example.com"></div></div>'
     +'<label style="display:flex;gap:8px;align-items:flex-start;font-size:13px;color:#4A3A63;margin:4px 0 16px;cursor:pointer"><input type="checkbox" id="rq-news" checked style="width:auto;margin-top:3px"> Yes, send me the REAL Holistic Network newsletter (new practitioners, events and tips). Unsubscribe anytime.</label>'
     +'<button class="btn btn-gold full-width" style="padding:14px;font-size:15px" id="rq-btn" onclick="sendRequest()">Show me who fits</button><div class="text-soft" style="font-size:12px;text-align:center;margin-top:8px">Free. Your email is never shared with anyone.</div></div>';
