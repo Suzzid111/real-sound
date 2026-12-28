@@ -185,10 +185,13 @@ export const LINK_RE = /(https?:\/\/|www\.|\b[a-z0-9-]+\.(com|net|org|io|co|us|b
 export const loadContent = () => getJSON('content', { journals: [], teachings: [], resources: [], products: [] });
 
 // ---------- Community events posted by healers (approved by the admin) ----------
-// Spelling fix in one practitioner's event title (Dec 28, 2026). Saved for good the next time events are saved.
+// Spelling fixes in one practitioner's event (Dec 28, 2026). Saved for good the next time events are saved.
 export const loadEvents = async () => {
   const E = await getJSON('events', []);
-  for (const x of E) if (x && x.id === 'evmy6j0k1ic12q') x.title = String(x.title || '').replace('Guided Mediation', 'Guided Meditation');
+  for (const x of E) if (x && x.id === 'evmy6j0k1ic12q') {
+    x.title = String(x.title || '').replace('Guided Mediation', 'Guided Meditation');
+    x.description = String(x.description || '').replace('Lets set', "Let's set").replace(/for 2027\s+Please/, 'for 2027. Please');
+  }
   return E;
 };
 export const saveEvents = E => setJSON('events', E);
