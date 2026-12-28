@@ -185,7 +185,12 @@ export const LINK_RE = /(https?:\/\/|www\.|\b[a-z0-9-]+\.(com|net|org|io|co|us|b
 export const loadContent = () => getJSON('content', { journals: [], teachings: [], resources: [], products: [] });
 
 // ---------- Community events posted by healers (approved by the admin) ----------
-export const loadEvents = () => getJSON('events', []);
+// Spelling fix in one practitioner's event title (Dec 28, 2026). Saved for good the next time events are saved.
+export const loadEvents = async () => {
+  const E = await getJSON('events', []);
+  for (const x of E) if (x && x.id === 'evmy6j0k1ic12q') x.title = String(x.title || '').replace('Guided Mediation', 'Guided Meditation');
+  return E;
+};
 export const saveEvents = E => setJSON('events', E);
 export function todayET() {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
