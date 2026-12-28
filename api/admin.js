@@ -10,6 +10,18 @@ import { redis, loadShops, saveShops, sendNotice } from './_lib.js';
 import { KNOWN_SHOP_EMAILS } from './_shopEmails.js';
 import { loadContent, loadEvents, saveEvents, cleanEvent, cleanPhoto, savePhoto, loadReviews, saveReviews, stripeMode, cleanServices, loadServices, cleanServiceName, loadEmailTracking } from './_lib.js';
 
+// Tells a practitioner their event was approved and is on the Events Calendar.
+// (Community Partners get their own version in 'eventStatus'.)
+async function emailEventApproved(ev) {
+  if (!ev.healerId || ev.shopId) return false;
+  const h = (await loadHealers()).find(y => y.id === ev.healerId);
+  if (!h || !h.email) return false;
+  const first = String(h.name || '').trim().split(/\s+/)[0] || 'there';
+  const day = new Date(ev.date + 'T12:00:00Z').toLocaleDateString('en-US', { timeZone: 'UTC', weekday: 'long', month: 'long', day: 'numeric' });
+  return sendNotice(h.email, h.name, `Your event has been approved: ${ev.title}`,
+    `Hi ${first},\n\nGood news! Your event "${ev.title}" on ${day} has been approved and is now on our Events Calendar:\nhttps://realholisticnetwork.com/?page=events\n\nThank you for sharing it with our community!\n\nWarmly,\nSue Downing\nFounder, REAL Holistic Network`);
+}
+
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ ok: false, error: 'Method not allowed' });
   try {
@@ -182,6 +194,18 @@ export default async function handler(req, res) {
         await logNote(`📣 Added event "${c.event.title}" (${c.event.date})`);
         break;
       }
+      case 'eventEmail': {
+        // Send the "approved" email for an event that is already live (once)
+        const E = await loadEvents();
+        const ev = E.find(x => x.id === body.id);
+        if (!ev || ev.status !== 'approved') return res.json({ ok: false, error: 'Event not found' });
+        if (ev.approvedEmailAt) return res.json({ ok: false, error: 'They were already emailed about this event' });
+        if (!(await emailEventApproved(ev))) return res.json({ ok: false, error: 'The email could not be sent' });
+        ev.approvedEmailAt = new Date().toISOString();
+        await saveEvents(E);
+        await logNote(`💌 Emailed ${ev.healerName} that "${ev.title}" is approved`);
+        break;
+      }
       case 'eventStatus': {
         const E = await loadEvents();
         const ev = E.find(x => x.id === body.id);
@@ -192,11 +216,17 @@ export default async function handler(req, res) {
           break;
         }
         if (!['approved', 'declined'].includes(body.status)) return res.json({ ok: false, error: 'Bad status' });
+        const wasStatus = ev.status;
         ev.status = body.status;
         ev.declineReason = body.status === 'declined' ? str(body.reason, 300) : '';
         ev.reviewedAt = new Date().toISOString();
         await saveEvents(E);
         await logNote(`${body.status === 'approved' ? '✅ Approved' : '✗ Declined'} event "${ev.title}" by ${ev.healerName}`);
+        if (body.status === 'approved' && wasStatus !== 'approved' && ev.healerId && !ev.shopId) {
+          delete ev.approvedEmailAt;
+          if (await emailEventApproved(ev)) ev.approvedEmailAt = new Date().toISOString();
+          await saveEvents(E);
+        }
         if (ev.shopId) {
           const sh = (await loadShops()).find(y => y.id === ev.shopId);
           if (sh) await sendNotice(sh.email, sh.contact || sh.name, body.status === 'approved' ? `Your event is live: ${ev.title}` : `About your event: ${ev.title}`,
