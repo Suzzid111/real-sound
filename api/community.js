@@ -30,6 +30,7 @@ export default async function handler(req, res) {
       if (!EMAIL_RE.test(email)) return res.json({ ok: false, error: 'Please enter a valid email' });
       const S = await getJSON('subscribers', []);
       const isGuide = b.source === 'guide';
+      const who = ['client', 'practitioner'].includes(b.who) ? b.who : '';
       // Free guide sign-up: email the guide every time (even to people already on the list).
       if (isGuide) {
         const first = (name || '').split(/\s+/)[0] || 'there';
@@ -37,9 +38,9 @@ export default async function handler(req, res) {
           `Hi ${first},\n\nThank you for joining the REAL Holistic Network community! Here's your free guide:\n\n${GUIDE_URL}\n\nTap a service in the guide to learn more and meet the practitioners who offer it, in person or online.\n\nWith love,\nSue\nFounder, REAL Holistic Network\nFind. Book. Heal.`);
       }
       if (S.some(s => s.email === email)) return res.json({ ok: true, already: true, guideUrl: isGuide ? GUIDE_URL : undefined });
-      S.push({ email, name, source: str(b.source, 40) || 'website', createdAt: new Date().toISOString(), token: newToken() });
+      S.push({ email, name, who, source: str(b.source, 40) || 'website', createdAt: new Date().toISOString(), token: newToken() });
       await setJSON('subscribers', S);
-      await alertOwner(`💌 New newsletter subscriber${name ? ': ' + name : ''}${isGuide ? ' (free guide)' : ''} (${S.length} total)`, [`Name: ${name || '—'}`, `Email: ${email}`, `Signed up from: ${isGuide ? 'Free guide: Which healing service is right for me?' : (str(b.source, 40) || 'website')}`]);
+      await alertOwner(`💌 New newsletter subscriber${who === 'practitioner' ? ' - PRACTITIONER' : ''}${name ? ': ' + name : ''}${isGuide ? ' (free guide)' : ''} (${S.length} total)`, [`Name: ${name || '—'}`, `Email: ${email}`, `Who they are: ${{ client: 'Looking for a practitioner', practitioner: 'A practitioner' }[who] || 'Did not say'}`, `Signed up from: ${isGuide ? 'Free guide: Which healing service is right for me?' : (str(b.source, 40) || 'website')}`]);
       return res.json({ ok: true, guideUrl: isGuide ? GUIDE_URL : undefined });
     }
 
