@@ -435,6 +435,8 @@ input[type=date],input[type=time]{min-width:0;max-width:100%;box-sizing:border-b
       <p style="max-width:420px;margin:0 auto 12px;line-height:1.7;font-size:14px;color:#4A3A63">Send your clients your personal RHN link. Every booking they make through it is <strong>commission-free, always</strong>. You keep 100% of your price, minus Stripe's card processing fee. You can also use RHN's booking tools for clients you already have.</p>
       <div style="max-width:420px;margin:22px auto 6px;font-size:12px;letter-spacing:.14em;color:#C9922A;font-weight:bold">LET RHN HELP YOU FIND NEW ONES</div>
       <p style="max-width:420px;margin:0 auto 12px;line-height:1.7;font-size:14px;color:#4A3A63">People find you through our nationwide directory, search by healing service and ZIP code, your own profile page, gift certificates, our free events calendar and our nationwide holistic shop directory. When RHN brings you a new client, RHN keeps a <strong>15% commission</strong> on those bookings. You only pay when we bring you someone.</p>
+      <div style="max-width:420px;margin:22px auto 6px;font-size:12px;letter-spacing:.14em;color:#C9922A;font-weight:bold">JOIN OUR PRACTITIONER COMMUNITY</div>
+      <p style="max-width:420px;margin:0 auto 12px;line-height:1.7;font-size:14px;color:#4A3A63">When you join, you're invited to our private Facebook group, just for REAL Holistic Network practitioners. Meet each other, share ideas, and hear our news first.</p>
       <div style="max-width:420px;margin:22px auto 6px;font-size:12px;letter-spacing:.14em;color:#C9922A;font-weight:bold">YOU STAY IN CONTROL</div>
       <p style="max-width:420px;margin:0 auto 12px;line-height:1.7;font-size:14px;color:#4A3A63">You accept or decline every request. Clients are charged only when you accept. Declined bookings are never charged.</p>
       <div style="max-width:420px;margin:22px auto 6px;font-size:12px;letter-spacing:.14em;color:#C9922A;font-weight:bold">SIMPLE PRICING</div>
@@ -456,7 +458,7 @@ input[type=date],input[type=time]{min-width:0;max-width:100%;box-sizing:border-b
       <div class="field"><label>YOUR NAME</label><input id="j-name" placeholder="e.g. Luna Serrano"></div>
       <div class="field"><label>EMAIL <span style="text-transform:none;letter-spacing:0;color:#A990C9">(private — admin use only, never shown publicly)</span></label><input id="j-email" type="email" placeholder="you@example.com"></div>
       <div class="field"><label>PASSWORD</label><input id="j-password" type="password" placeholder="Create a password"></div>
-      <div class="field"><label>LOCATION</label><input id="j-location" placeholder="City, State"></div>
+      <div class="field"><label>LOCATION</label><input id="j-location" placeholder="City, State" oninput="checkJoinIndia()" onchange="checkJoinIndia()"><div id="j-india" role="status" style="display:none;margin-top:8px;background:#F3E6C8;border:1px solid #C9922A;border-radius:12px;padding:12px 14px;font-size:13px;line-height:1.6;color:#2A1F3D"><strong>Before you sign up:</strong> practitioners in India can't get paid through REAL Holistic Network right now. Stripe, the company that handles our payments, doesn't open accounts there for us.</div></div>
       <div class="field"><label>ZIP CODE</label><input id="j-zip" placeholder="e.g. 02910" maxlength="5"></div>
       <div class="field">
         <label>YOUR SESSIONS & PRICES</label>
@@ -490,6 +492,11 @@ input[type=date],input[type=time]{min-width:0;max-width:100%;box-sizing:border-b
       <div style="font-size:52px;margin-bottom:16px"><svg class="ico" width="50" height="50" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.2em;flex-shrink:0;color:#C9922A"><circle cx="12" cy="12" r="8.5"/><path d="M8 12.3l2.7 2.7L16.2 9.5"/></svg></div>
       <h2 class="text-purple" style="font-weight:normal;margin-bottom:10px">You're live!</h2>
       <p class="text-soft" style="margin-bottom:24px;line-height:1.7;font-size:14px">Your profile is now visible to clients on REAL Holistic Network.</p>
+      <div style="background:#fff;border:1px solid #C9922A;border-radius:14px;padding:18px 16px;margin-bottom:22px">
+        <p style="margin:0 0 12px;line-height:1.6;font-size:15px;color:#2A1F3D"><strong>You're in!</strong> One more thing: come join our private practitioner group on Facebook.</p>
+        <a class="btn btn-purple" href="https://www.facebook.com/share/g/1FKBTHCp3D/" target="_blank" rel="noopener" style="display:inline-block;text-decoration:none;padding:13px 26px;font-size:15px">Join the Private Group →</a>
+        <p class="text-soft" style="margin:12px 0 0;font-size:12px;line-height:1.6">Facebook will ask what name your practitioner page is under, so Sue knows it's you.</p>
+      </div>
       <div id="join-share" style="text-align:left;margin-bottom:22px"></div>
       <button class="btn btn-teal" onclick="showPage('login')">Go to My Dashboard →</button>
     </div>
@@ -1307,6 +1314,9 @@ function showJoin(n){
   if(n===2)renderJoinShare();
 }
 
+// Practitioners in India can't be paid through Stripe: tell them as soon as they type their location (doesn't block sign-up).
+function isIndiaLocation(v){return /\b(india|mumbai|new delhi|bangalore|bengaluru|hyderabad|chennai|kolkata|pune|ahmedabad|jaipur|gurgaon|gurugram|noida|lucknow|maharashtra|karnataka|tamil nadu|kerala|gujarat|west bengal|rajasthan|uttar pradesh)\b/i.test(v||"");}
+function checkJoinIndia(){var b=document.getElementById("j-india");if(b)b.style.display=isIndiaLocation(document.getElementById("j-location").value)?"block":"none";}
 async function submitJoin(){
   var name=document.getElementById("j-name").value.trim(),email=document.getElementById("j-email").value.trim(),pass=document.getElementById("j-password").value,loc=document.getElementById("j-location").value.trim(),zip=document.getElementById("j-zip").value.trim(),bio=document.getElementById("j-bio").value,calendly=document.getElementById("j-calendly").value.trim();
   // A session typed in but not added with "+ Add Session" gets added for them.
