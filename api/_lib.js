@@ -74,6 +74,24 @@ export function findByEmail(P, email) {
   return e ? P.find(p => String(p.email || '').trim().toLowerCase() === e) : undefined;
 }
 
+// Optional private cell number + permission to text. Admin and the healer only:
+// never add these to publicHealer. Texts are for bookings/account only, not promotions.
+export const TEXT_OK_WORDING = 'Yes, REAL Holistic Network can text me about my bookings and account. Message and data rates may apply. I can say stop anytime.';
+export function cleanCell(v) {
+  const raw = str(v, 40);
+  if (!raw) return { cell: '' };
+  let d = raw.replace(/\D/g, '');
+  if (!raw.startsWith('+') && d.length === 11 && d[0] === '1') d = d.slice(1);
+  if (/[a-z]/i.test(raw) || d.length < 10 || d.length > 15) return { error: 'Please check your cell number (include the area code), or leave it blank' };
+  return { cell: raw.startsWith('+') ? '+' + d : d.length === 10 ? `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}` : '+' + d };
+}
+export function setCell(p, cell, ok) {
+  const changed = cell !== (p.cell || '');
+  if (cell) p.cell = cell; else delete p.cell;
+  if (cell && ok === true) { if (!p.textOkAt || changed) { p.textOkAt = new Date().toISOString(); p.textOkWording = TEXT_OK_WORDING; } }
+  else { delete p.textOkAt; delete p.textOkWording; }
+}
+
 // What anyone visiting the site may see about a healer.
 export function publicHealer(p) {
   return {

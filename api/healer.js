@@ -3,7 +3,7 @@
 // terms, change their password, accept or decline their bookings.
 import { getSession, loadHealers, saveHealers, loadBookings, selfHealer, hashPassword, checkPassword, logNote, alertOwner, str, loadEvents, saveEvents, cleanEvent, todayET, cleanPhoto, savePhoto, loadReviews, saveBookings, newToken } from './_lib.js';
 import { setBookingStatus, proposeTime } from './_bookings.js';
-import { cleanServices, LINK_RE, loadServices, siteUrl, tierName, normalizeServices, currentServices, DELIVERIES } from './_lib.js';
+import { cleanServices, LINK_RE, loadServices, siteUrl, tierName, normalizeServices, currentServices, DELIVERIES, cleanCell, setCell } from './_lib.js';
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ ok: false, error: 'Method not allowed' });
@@ -95,6 +95,11 @@ export default async function handler(req, res) {
         if (!name || !location) return res.json({ ok: false, error: 'Please fill in your name and location' });
         if (zip && !/^\d{5}$/.test(zip)) return res.json({ ok: false, error: 'Please enter a 5-digit ZIP code' });
         if ([name, location, bio].some(x => LINK_RE.test(x))) return res.json({ ok: false, error: "Please remove website links from your profile — links to outside sites aren't allowed." });
+        if ('cell' in pr) {
+          const c = cleanCell(pr.cell);
+          if (c.error) return res.json({ ok: false, error: c.error });
+          setCell(p, c.cell, pr.textOk === true);
+        }
         const nameChanged = name !== p.name;
         p.name = name; p.location = location; p.zip = zip; p.bio = bio;
         if (nameChanged) {

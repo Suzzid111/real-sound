@@ -3,7 +3,7 @@
 import {
   redis, getJSON, loadHealers, saveHealers, loadBookings, findByEmail, selfHealer,
   hashPassword, checkPassword, safeEqual, createSession, getSession, endSession,
-  tooManyTries, clientIp, logNote, alertOwner, newToken, sendEmail, siteUrl, str, LINK_RE, NOTICE_TEMPLATE, esc, normalizeServices, loadServices, currentServices, tierName, sendNotice, healerWelcomeEmail, trackedNotice
+  tooManyTries, clientIp, logNote, alertOwner, newToken, sendEmail, siteUrl, str, LINK_RE, NOTICE_TEMPLATE, esc, normalizeServices, loadServices, currentServices, tierName, sendNotice, healerWelcomeEmail, trackedNotice, cleanCell, setCell
 } from './_lib.js';
 
 const RESET_SECONDS = 60 * 60; // reset links work for 1 hour
@@ -63,6 +63,8 @@ async function signup(req, res, b) {
   const heardFrom = HEARD.includes(str(b.heardFrom, 60)) ? str(b.heardFrom, 60) : '';
   const heardOther = ['Other', 'A friend or another healer'].includes(heardFrom) ? str(b.heardOther, 100) : '';
   if (!heardFrom) return res.json({ ok: false, error: 'Please tell us how you heard about us' });
+  const cell = cleanCell(b.cell);
+  if (cell.error) return res.json({ ok: false, error: cell.error });
   const list = a => (Array.isArray(a) ? a : []).slice(0, 30).map(x => str(x, 80)).filter(Boolean);
 
   const P = await loadHealers();
@@ -77,9 +79,10 @@ async function signup(req, res, b) {
     source: str(b.source, 60) || 'direct', heardFrom, heardOther, joinedAt: now,
     payTermsVersion: str(b.payTermsVersion, 40), payTermsAcceptedAt: now
   };
+  setCell(p, cell.cell, b.textOk === true);
   P.push(p);
   await saveHealers(P);
-  await alertOwner(`🌟 New practitioner signed up: ${name} (${location})`, [`Name: ${name}`, `Email: ${email}`, `Location: ${location}`, `Services: ${p.modalities.join(', ') || '—'}`, `Sessions: ${tiers.map(t => `${t.name} ($${t.price})`).join(', ')}`, `Found us through: ${p.source}`, `Heard about us: ${heardFrom}${heardOther ? ' — ' + heardOther : ''}`]);
+  await alertOwner(`🌟 New practitioner signed up: ${name} (${location})`, [`Name: ${name}`, `Email: ${email}`, `Cell number: ${p.cell ? 'given, ' + (p.textOkAt ? 'OK to text' : 'did NOT give permission to text') + ' (see admin panel)' : 'not given'}`, `Location: ${location}`, `Services: ${p.modalities.join(', ') || '—'}`, `Sessions: ${tiers.map(t => `${t.name} ($${t.price})`).join(', ')}`, `Found us through: ${p.source}`, `Heard about us: ${heardFrom}${heardOther ? ' — ' + heardOther : ''}`]);
   try {
     const w = healerWelcomeEmail(p);
     if (await trackedNotice(p, 'welcome', w.subject, w.text)) { p.welcomeSent = p.welcome2Sent = new Date().toISOString(); await saveHealers(P); }

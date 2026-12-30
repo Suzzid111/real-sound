@@ -457,6 +457,8 @@ input[type=date],input[type=time]{min-width:0;max-width:100%;box-sizing:border-b
       <p class="text-soft" style="font-size:13px;margin-bottom:20px">Clients will see this. Use your email and password to log back in.</p>
       <div class="field"><label>YOUR NAME</label><input id="j-name" placeholder="e.g. Luna Serrano"></div>
       <div class="field"><label>EMAIL <span style="text-transform:none;letter-spacing:0;color:#A990C9">(private — admin use only, never shown publicly)</span></label><input id="j-email" type="email" placeholder="you@example.com"></div>
+      <div class="field"><label for="j-cell">CELL NUMBER <span style="text-transform:none;letter-spacing:0;color:#A990C9">(optional, private, never shown to clients)</span></label><input id="j-cell" type="tel" inputmode="tel" autocomplete="tel" maxlength="25" placeholder="e.g. (555) 555-0123">
+        <label class="disclaimer-label" style="display:flex;gap:10px;align-items:flex-start;margin-top:8px;text-transform:none;letter-spacing:0"><input type="checkbox" id="j-textok" style="width:auto;flex:none;margin:3px 0 0;accent-color:#6B4699"><span class="disclaimer-text">Yes, REAL Holistic Network can text me about my bookings and account. Message and data rates may apply. I can say stop anytime.</span></label></div>
       <div class="field"><label>PASSWORD</label><input id="j-password" type="password" placeholder="Create a password"></div>
       <div class="field"><label>LOCATION</label><input id="j-location" placeholder="City, State" oninput="checkJoinIndia()" onchange="checkJoinIndia()"><div id="j-india" role="status" style="display:none;margin-top:8px;background:#F3E6C8;border:1px solid #C9922A;border-radius:12px;padding:12px 14px;font-size:13px;line-height:1.6;color:#2A1F3D"><strong>Before you sign up:</strong> practitioners in India can't get paid through REAL Holistic Network right now. Stripe, the company that handles our payments, doesn't open accounts there for us.</div></div>
       <div class="field"><label>ZIP CODE</label><input id="j-zip" placeholder="e.g. 02910" maxlength="5"></div>
@@ -1317,6 +1319,8 @@ function showJoin(n){
 // Practitioners in India can't be paid through Stripe: tell them as soon as they type their location (doesn't block sign-up).
 function isIndiaLocation(v){return /\b(india|mumbai|new delhi|bangalore|bengaluru|hyderabad|chennai|kolkata|pune|ahmedabad|jaipur|gurgaon|gurugram|noida|lucknow|maharashtra|karnataka|tamil nadu|kerala|gujarat|west bengal|rajasthan|uttar pradesh)\b/i.test(v||"");}
 function checkJoinIndia(){var b=document.getElementById("j-india");if(b)b.style.display=isIndiaLocation(document.getElementById("j-location").value)?"block":"none";}
+// Optional cell number: blank is fine; permission to text needs a number.
+function cellProblem(v,ok){v=String(v||"").trim();if(!v)return ok?"Please add your cell number, or untick the box about texts":"";var d=v.replace(/\D/g,"");return /[a-z]/i.test(v)||d.length<10||d.length>15?"Please check your cell number (include the area code), or leave it blank":"";}
 async function submitJoin(){
   var name=document.getElementById("j-name").value.trim(),email=document.getElementById("j-email").value.trim(),pass=document.getElementById("j-password").value,loc=document.getElementById("j-location").value.trim(),zip=document.getElementById("j-zip").value.trim(),bio=document.getElementById("j-bio").value,calendly=document.getElementById("j-calendly").value.trim();
   // A session typed in but not added with "+ Add Session" gets added for them.
@@ -1325,6 +1329,8 @@ async function submitJoin(){
   if(!name){joinErr("Please enter your name","j-name");return;}
   if(!email){joinErr("Please enter your email","j-email");return;}
   if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){joinErr("Please check your email address","j-email");return;}
+  var cell=document.getElementById("j-cell").value.trim(),textOk=document.getElementById("j-textok").checked,cellErr=cellProblem(cell,textOk);
+  if(cellErr){joinErr(cellErr,"j-cell");return;}
   if(!pass){joinErr("Please create a password","j-password");return;}
   if(pass.length<6){joinErr("Password must be at least 6 characters","j-password");return;}
   if(!loc){joinErr("Please enter your city and state","j-location");return;}
@@ -1339,7 +1345,7 @@ async function submitJoin(){
   if(!document.getElementById("j-agreed").checked){joinErr("Please check the box to agree to the Founding Healer terms","j-agreed");return;}
   if(!document.getElementById("j-pay-agreed").checked){joinErr("Please check the box to agree to how payments work","j-pay-agreed");return;}
   var src=getSrc();
-  var j=await api("/api/auth",{action:"signup",name:name,email:email,password:pass,location:loc,zip:zip,bio:bio,calendlyUrl:calendly,sessionTypes:jTiers.slice(),instruments:jInstr.slice(),venueTypes:jVenues.slice(),modalities:jMods.slice(),source:src,heardFrom:heard,heardOther:heardOther,agreedTerms:true,agreedPayTerms:true,payTermsVersion:PAY_TERMS_VERSION});
+  var j=await api("/api/auth",{action:"signup",name:name,email:email,cell:cell,textOk:textOk,password:pass,location:loc,zip:zip,bio:bio,calendlyUrl:calendly,sessionTypes:jTiers.slice(),instruments:jInstr.slice(),venueTypes:jVenues.slice(),modalities:jMods.slice(),source:src,heardFrom:heard,heardOther:heardOther,agreedTerms:true,agreedPayTerms:true,payTermsVersion:PAY_TERMS_VERSION});
   if(!j.ok){joinErr(j.error||"Sign up failed. Please try again.",/email/i.test(j.error||"")?"j-email":null);return;}
 stopTrackingMe();  AUTH_TOKEN=j.token;curUser=j.healer;MYB=j.bookings||[];
   jMods=[];jInstr=[];jVenues=[];jTiers=[];
@@ -1611,6 +1617,7 @@ function toggleProfileEdit(open){
     +'<div class="field"><label for="pe-loc">LOCATION (CITY, STATE)</label><input id="pe-loc" maxlength="120" placeholder="e.g. Cranston, RI" value="'+escHtml(p.location||"")+'"></div>'
     +'<div class="field"><label for="pe-zip">ZIP CODE</label><input id="pe-zip" maxlength="5" inputmode="numeric" placeholder="e.g. 02910" value="'+escHtml(p.zip||"")+'"></div>'
     +'<div class="field"><label for="pe-bio">ABOUT YOU (BIO)</label><textarea id="pe-bio" rows="6" maxlength="3000">'+escHtml(p.bio||"")+'</textarea></div>'
+    +'<div class="field"><label for="pe-cell">CELL NUMBER <span style="text-transform:none;letter-spacing:0;color:#A990C9">(optional, private, never shown to clients)</span></label><input id="pe-cell" type="tel" inputmode="tel" autocomplete="tel" maxlength="25" placeholder="e.g. (555) 555-0123" value="'+escHtml(p.cell||"")+'"><label class="disclaimer-label" style="display:flex;gap:10px;align-items:flex-start;margin-top:8px;text-transform:none;letter-spacing:0"><input type="checkbox" id="pe-textok" style="width:auto;flex:none;margin:3px 0 0;accent-color:#6B4699"'+(p.textOkAt?" checked":"")+'><span class="disclaimer-text">Yes, REAL Holistic Network can text me about my bookings and account. Message and data rates may apply. I can say stop anytime.</span></label></div>'
     +'<button class="btn btn-purple full-width" style="margin-bottom:8px" onclick="saveMyDetails()">Save my profile</button>'
     +'<button type="button" class="btn btn-ghost full-width" onclick="toggleProfileEdit(false)">Cancel</button>';
   el.style.display="block";
@@ -1621,7 +1628,9 @@ async function saveMyDetails(){
   if(!name||!loc){toast("Please fill in your name and location","#C4727A");return;}
   if(zip&&!/^\d{5}$/.test(zip)){toast("Please enter a 5-digit ZIP code","#C4727A");return;}
   if(containsLink(name)||containsLink(loc)||containsLink(bio)){toast("Please remove website links from your profile","#C4727A");return;}
-  if(await healerSave({profile:{name:name,location:loc,zip:zip,bio:bio}})){toast("Profile saved ✓","#4A9B8E");renderMyProfile();}
+  var cell=document.getElementById("pe-cell").value.trim(),textOk=document.getElementById("pe-textok").checked,cellErr=cellProblem(cell,textOk);
+  if(cellErr){toast(cellErr,"#C4727A");return;}
+  if(await healerSave({profile:{name:name,location:loc,zip:zip,bio:bio,cell:cell,textOk:textOk}})){toast("Profile saved ✓","#4A9B8E");renderMyProfile();}
 }
 
 // ----- Online sessions: the healer's private video link -----
@@ -1737,6 +1746,8 @@ async function sendTestEmail(){
 }
 
 function heardLabel(p){return p.heardFrom?(p.heardOther?(p.heardFrom==="Other"?"Other":"Friend/healer")+": "+p.heardOther:p.heardFrom):"";}
+// Admin only: private cell number and whether they gave permission to text.
+function cellLine(p){if(!p.cell)return "";return '<div class="text-soft" style="font-size:12px">'+ico("phone",12)+' '+escHtml(p.cell)+' · '+(p.textOkAt?'<strong style="color:#2F7D6E">Yes, OK to text</strong> (since '+new Date(p.textOkAt).toLocaleDateString()+')':'<strong style="color:#B0525B">No permission to text</strong>')+'</div>';}
 function exportHealerEmails(){
   var P=ADMIN_DATA.practitioners;
   var rows=[["Name","Email","Location","Joined","How they heard about us"]].concat(P.map(function(p){return [p.name,p.email,p.location,p.joinedAt?new Date(p.joinedAt).toLocaleDateString():"",heardLabel(p)];}));
@@ -1810,7 +1821,7 @@ function renderAdmin(){
   document.getElementById("admin-bookings").innerHTML=(srcHtml?'<div style="margin-bottom:16px"><div class="section-title">SIGNUP SOURCES</div>'+srcHtml+'</div>':'')+(heardHtml?'<div style="margin-bottom:16px"><div class="section-title">HOW HEALERS HEARD ABOUT US</div>'+heardHtml+'</div>':'')+(B.length?B.map(function(b){return '<div class="booking-card" style="display:flex;gap:14px;align-items:center;flex-wrap:wrap"><div style="flex:1"><div style="font-weight:bold;color:#2A1F3D;margin-bottom:2px">'+escHtml(b.venueName)+'</div><div class="text-soft" style="font-size:12px">'+escHtml(b.practitionerName)+' · '+bookingSubline(b)+'</div><div class="text-soft" style="font-size:12px">Your cut: <span class="text-teal">$'+b.platformFee+'</span>'+(b.referral?' · 💜 healer\'s own client (0%)':'')+'</div>'+adminGiftLine(b)+bookingExtrasHtml(b)+'</div>'+bookingStatusHtml(b,true)+(b.status==="pending"?'<div style="display:flex;gap:6px"><button class="btn btn-gold" style="padding:6px 12px;font-size:12px" onclick="aRespond(\''+b.id+'\',\'confirmed\')">✓</button><button class="btn btn-danger" style="padding:6px 12px;font-size:12px" onclick="aRespond(\''+b.id+'\',\'declined\')">✗</button></div>':'')+'</div>';}).join(""):'<div class="text-soft" style="font-size:14px;margin-bottom:20px">No bookings yet.</div>');
   document.getElementById("admin-practitioners").innerHTML=P.map(function(p){
     if(editingHealerId===p.id)return healerEditForm(p);
-    return '<div class="booking-card" style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">'+avatarHtml(p,40)+'<div style="flex:1;min-width:180px"><div style="font-weight:bold;color:#2A1F3D">'+p.name+'</div><div class="text-soft" style="font-size:12px">'+p.location+' · '+priceLabel(p)+(p.source?' · via '+p.source:'')+(p.joinedAt?' · '+new Date(p.joinedAt).toLocaleDateString():'')+'</div>'+(heardLabel(p)?'<div class="text-soft" style="font-size:12px">📣 Heard about us: '+escHtml(heardLabel(p))+'</div>':'')+'<div class="text-soft" style="font-size:12px">✉ <a href="mailto:'+p.email+'" style="color:#6B4699">'+p.email+'</a></div>'+payTermsBadge(p)+stripeBadge(p)+(hasCalendar(p)?'<div style="font-size:11px;color:#6B4699">⏰ Booking calendar on</div>':'')+'</div><span class="'+(p.available?"badge-open":"badge-busy")+'">'+(p.available?"Active":"Paused")+'</span><div style="display:flex;gap:6px"><button class="btn btn-ghost" style="padding:6px 12px;font-size:12px" onclick="copyText(shareUrlFor({id:\''+p.id+'\',name:'+JSON.stringify(p.name).replace(/"/g,"&quot;")+'}))" title="Copy this healer\'s booking link">🔗 Link</button><button class="btn btn-ghost" style="padding:6px 12px;font-size:12px" onclick="editHealer(\''+p.id+'\')">Edit</button>'+(isOwner?'<button class="btn btn-danger" style="padding:6px 12px;font-size:12px" onclick="removeP(\''+p.id+'\')">Remove</button>':'')+'</div></div>';
+    return '<div class="booking-card" style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">'+avatarHtml(p,40)+'<div style="flex:1;min-width:180px"><div style="font-weight:bold;color:#2A1F3D">'+p.name+'</div><div class="text-soft" style="font-size:12px">'+p.location+' · '+priceLabel(p)+(p.source?' · via '+p.source:'')+(p.joinedAt?' · '+new Date(p.joinedAt).toLocaleDateString():'')+'</div>'+(heardLabel(p)?'<div class="text-soft" style="font-size:12px">📣 Heard about us: '+escHtml(heardLabel(p))+'</div>':'')+'<div class="text-soft" style="font-size:12px">✉ <a href="mailto:'+p.email+'" style="color:#6B4699">'+p.email+'</a></div>'+cellLine(p)+payTermsBadge(p)+stripeBadge(p)+(hasCalendar(p)?'<div style="font-size:11px;color:#6B4699">⏰ Booking calendar on</div>':'')+'</div><span class="'+(p.available?"badge-open":"badge-busy")+'">'+(p.available?"Active":"Paused")+'</span><div style="display:flex;gap:6px"><button class="btn btn-ghost" style="padding:6px 12px;font-size:12px" onclick="copyText(shareUrlFor({id:\''+p.id+'\',name:'+JSON.stringify(p.name).replace(/"/g,"&quot;")+'}))" title="Copy this healer\'s booking link">🔗 Link</button><button class="btn btn-ghost" style="padding:6px 12px;font-size:12px" onclick="editHealer(\''+p.id+'\')">Edit</button>'+(isOwner?'<button class="btn btn-danger" style="padding:6px 12px;font-size:12px" onclick="removeP(\''+p.id+'\')">Remove</button>':'')+'</div></div>';
   }).join("");
   renderAdminLearn();
   renderAdminGifts();
