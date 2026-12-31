@@ -341,7 +341,7 @@ export default async function handler(req, res) {
         await logNote(`${body.status === 'approved' ? '✅ Approved' : '✗ Declined'} Community Partner: ${x.name}`);
         if (body.status === 'approved' && was !== 'approved') {
           await sendNotice(x.email, x.contact || x.name, 'Your Community Partner account is approved!',
-            `Hi ${x.contact || x.name},\n\nGood news: your REAL Holistic Network Community Partner account for ${x.name} is approved!\n\nLog in any time to share your events with our community (we review each one before it goes on the calendar):\nhttps://realholisticnetwork.com/partner\n\nIf anything about your listing ever changes, use "Ask for a change" in your Community Partner page and we'll update it.\n\nWith gratitude,\nSue Downing\nFounder, REAL Holistic Network`);
+            `Hi ${x.contact || x.name},\n\nGood news: your REAL Holistic Network Community Partner account for ${x.name} is approved!\n\nLog in any time to share your events with our community (we review each one before it goes on the calendar):\nhttps://realholisticnetwork.com/partner\n\nIf anything about your listing ever changes, use "Ask for a change" in your Community Partner page and we'll update it.\n\nDo you see clients yourself? You can also join as a practitioner and get your own free booking page:\nhttps://realholisticnetwork.com/join\n\nWith gratitude,\nSue Downing\nFounder, REAL Holistic Network`);
         }
         break;
       }
