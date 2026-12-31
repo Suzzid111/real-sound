@@ -1099,9 +1099,10 @@ function loadPetsData(){
 // Pet practitioners who have joined, with their Book buttons, above the directory
 function renderPetPros(){
   var el=document.getElementById("pet-pros");if(!el)return;
-  // only people with a real pet session to book, not just a pet service ticked on their profile
-  var L=P.filter(function(p){return getTiers(p).some(function(t){return PET_SERVICES.some(function(m){return t.service===m||(!t.service&&String(t.name||"").indexOf(m)===0);});});});
-  L.sort(function(a,b){return (b.rank||0)-(a.rank||0)||fairTie(a)-fairTie(b);});
+  // everyone who lists a pet service; those with a pet session already set up come first
+  var L=P.filter(function(p){return (p.modalities||[]).some(function(m){return PET_SERVICES.indexOf(m)>-1;});});
+  var has=function(p){return getTiers(p).some(function(t){return PET_SERVICES.some(function(m){return t.service===m||(!t.service&&String(t.name||"").indexOf(m)===0);});})?1:0;};
+  L.sort(function(a,b){return has(b)-has(a)||(b.rank||0)-(a.rank||0)||fairTie(a)-fairTie(b);});
   el.innerHTML=L.length?'<h3 style="font-weight:normal;font-size:21px;color:#2A1F3D;margin:8px 0 12px">Book a pet practitioner</h3><div class="healer-grid" style="margin-bottom:26px">'+L.map(function(p){return healerCard(p,false);}).join("")+'</div>':'';
 }
 function searchPets(){
