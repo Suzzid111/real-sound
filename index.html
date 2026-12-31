@@ -1104,7 +1104,7 @@ function renderHome(){
   renderHomeServices();
   renderHomeOnline();
   // Public counts stay hidden until they reach these milestones, then show automatically.
-  var SHOW_HEALERS_AT=50, SHOW_BOOKINGS_AT=100;
+  var SHOW_HEALERS_AT=40, SHOW_BOOKINGS_AT=100;
   var hs=P.length>=SHOW_HEALERS_AT?'<div class="stat"><div class="stat-num">'+P.length+'</div><div class="stat-label">Practitioners</div></div>':'<div class="stat"><div class="stat-num">'+ico('pin',28)+'</div><div class="stat-label">Practitioners nationwide</div></div>';
   var bs=B.length>=SHOW_BOOKINGS_AT?'<div class="stat"><div class="stat-num">'+B.length+'</div><div class="stat-label">Sessions booked</div></div>':'<div class="stat"><div class="stat-num">'+ico('lock',28)+'</div><div class="stat-label">Secure payments by Stripe</div></div>';
   document.getElementById("home-stats").innerHTML=hs+bs+'<div class="stat"><div class="stat-num">'+publicMods().length+'</div><div class="stat-label">Healing services</div></div>';
