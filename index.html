@@ -332,7 +332,6 @@ input[type=date],input[type=time]{min-width:0;max-width:100%;box-sizing:border-b
 <!-- REAL HOLISTIC PETS (live Dec 31, 2026; listings are in pets-data.js) -->
 <div id="page-pets" class="page">
 <div class="wrap">
-  <div class="pets-pic" role="img" aria-label="A horse, a dog and a cat sitting together in front of a golden moon" style="border-radius:18px;margin:0 auto 18px;max-width:760px"></div>
   <div style="text-align:center;max-width:640px;margin:0 auto">
     <h2 style="font-weight:normal;font-size:32px;margin:6px 0;color:#2A1F3D">REAL Holistic Pets</h2>
     <p style="font-size:18px;color:#6B4699;margin-bottom:10px">Because they need peace too.</p>
@@ -1100,7 +1099,8 @@ function loadPetsData(){
 // Pet practitioners who have joined, with their Book buttons, above the directory
 function renderPetPros(){
   var el=document.getElementById("pet-pros");if(!el)return;
-  var L=P.filter(function(p){return (p.modalities||[]).some(function(m){return PET_SERVICES.indexOf(m)>-1;});});
+  // only people with a real pet session to book, not just a pet service ticked on their profile
+  var L=P.filter(function(p){return getTiers(p).some(function(t){return PET_SERVICES.some(function(m){return t.service===m||(!t.service&&String(t.name||"").indexOf(m)===0);});});});
   L.sort(function(a,b){return (b.rank||0)-(a.rank||0)||fairTie(a)-fairTie(b);});
   el.innerHTML=L.length?'<h3 style="font-weight:normal;font-size:21px;color:#2A1F3D;margin:8px 0 12px">Book a pet practitioner</h3><div class="healer-grid" style="margin-bottom:26px">'+L.map(function(p){return healerCard(p,false);}).join("")+'</div>':'';
 }
