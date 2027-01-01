@@ -3733,7 +3733,7 @@ function renderAdminShops(){
   var pend=S.filter(function(s){return s.status==="pending";}),appr=S.filter(function(s){return s.status==="approved";}),unconf=S.filter(function(s){return s.status==="unconfirmed";}),decl=S.filter(function(s){return s.status==="declined";});
   var newsCount=S.filter(function(s){return s.newsletter&&s.emailVerified&&s.status!=="declined";}).length;
   document.getElementById("admin-appr-shops").innerHTML=pend.length?'<div style="font-size:14px;color:#8A5F12;font-weight:bold;margin:10px 0 6px">Community Partners ('+pend.length+')</div>'+pend.map(function(s){return card(s,"pending");}).join(""):'';
-  el.innerHTML='<div class="booking-card" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div><div style="font-size:24px;color:#6B4699">'+appr.length+'</div><div class="text-soft" style="font-size:12px">approved partners · '+newsCount+' want the partner newsletter</div></div><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn btn-ghost" style="font-size:12px;padding:6px 12px" onclick="copyShopLink()">🔗 Copy sign-up link</button>'+(isOwner&&newsCount?'<button class="btn btn-ghost" style="font-size:12px;padding:6px 12px" onclick="exportShopNewsletter()">⬇ Partner newsletter list (CSV)</button>':'')+'</div></div>'
+  el.innerHTML='<div class="booking-card" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div><div style="font-size:24px;color:#6B4699">'+appr.length+'</div><div class="text-soft" style="font-size:12px">approved partners · '+newsCount+' want the partner newsletter</div></div><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn btn-ghost" style="font-size:12px;padding:6px 12px" onclick="copyShopLink()">🔗 Copy sign-up link</button>'+(isOwner&&newsCount?'<button class="btn btn-purple" style="font-size:12px;padding:6px 12px" onclick="copyShopNewsletterEmails()">📋 Copy all emails</button><button class="btn btn-ghost" style="font-size:12px;padding:6px 12px" onclick="exportShopNewsletter()">⬇ Partner newsletter list (CSV)</button>':'')+'</div></div>'
     +(pend.length?'<div class="text-soft" style="font-size:13px;margin:10px 0">'+pend.length+' waiting for your approval at the top of this page.</div>':'<div class="text-soft" style="font-size:13px;margin:10px 0">No partners waiting for approval.</div>')
     +(appr.length?'<details open><summary style="cursor:pointer;font-size:13px;color:#6B4699;font-weight:bold;margin:12px 0 6px">APPROVED PARTNERS ('+appr.length+')</summary>'+appr.map(function(s){return card(s,"approved");}).join("")+'</details>':'')
     +(unconf.length?'<details><summary style="cursor:pointer;font-size:13px;color:#7A6E8A;margin:12px 0 6px">Haven\'t confirmed their email yet ('+unconf.length+')</summary>'+unconf.map(function(s){return card(s,"unconfirmed");}).join("")+'</details>':'')
@@ -3746,6 +3746,14 @@ async function admShopStatus(id,status){
 }
 async function admShopReqDone(id,reqId){if(await adminCall({action:"shopRequestDone",id:id,reqId:reqId})){toast("Marked done ✓","#4A9B8E");renderAdmin();}}
 function copyShopLink(){var l=location.origin+"/partner?join";if(navigator.clipboard)navigator.clipboard.writeText(l).then(function(){toast("Copied ✓ "+l,"#4A9B8E");},function(){prompt("Copy this link:",l);});else prompt("Copy this link:",l);}
+// One tap: every partner who said yes to the partner newsletter, separated by commas, ready to paste into BCC.
+function copyShopNewsletterEmails(){
+  var seen={},list=[];
+  (ADMIN_DATA&&ADMIN_DATA.shops||[]).filter(function(s){return s.newsletter&&s.emailVerified&&s.status!=="declined";}).forEach(function(s){var e=String(s.email||"").trim();if(e&&!seen[e.toLowerCase()]){seen[e.toLowerCase()]=1;list.push(e);}});
+  if(!list.length){toast("No partner emails found","#C4727A");return;}
+  var t=list.join(", ");
+  if(navigator.clipboard)navigator.clipboard.writeText(t).then(function(){toast("Copied "+list.length+" emails ✓ Paste them into BCC","#4A9B8E");},function(){prompt("Copy these:",t);});else prompt("Copy these:",t);
+}
 function exportShopNewsletter(){
   var S=(ADMIN_DATA.shops||[]).filter(function(s){return s.newsletter&&s.emailVerified&&s.status!=="declined";});
   var rows=[["Partner","Type","Contact","Email","Town","State","Status","Signed up"]].concat(S.map(function(s){return [s.name,partnerKindLabel(s.kind),s.contact||"",s.email,s.town,s.state,s.status,new Date(s.createdAt).toLocaleDateString()];}));
